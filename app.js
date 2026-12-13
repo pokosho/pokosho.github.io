@@ -1,4 +1,4 @@
-/* RutaStgo — app de cerros y senderos de Santiago. Sin backend: todo queda en este dispositivo. */
+/* RutaStgo — app de cerros y senderos de Chile. Sin backend: todo queda en este dispositivo. */
 (() => {
 'use strict';
 
@@ -22,22 +22,23 @@ const DIFF = [null,
   { n: 'Moderado', v: '--d2', hex: '#2f6fde' },
   { n: 'Difícil', v: '--d3', hex: '#e8710a' },
   { n: 'Experto', v: '--d4', hex: '#22262b' }];
-const KIND = { cerro: 'Cerro', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
+const KIND = { cerro: 'Cerro', sendero: 'Sendero', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
 const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', parques: 'Parques', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
 const isSendero = t => t.act === 'trek' && t.kind !== 'cerro' && t.kind !== 'mirador';
 const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosque: 'Bosque', transporte: 'Transporte público',
   agua: 'Agua en ruta', nieve: 'Nieve en invierno', 'niños': 'Apto niños', historia: 'Historia', 'alta-montaña': 'Alta montaña',
   'multi-día': 'Varios días', glaciar: 'Glaciar', cascada: 'Cascada', laguna: 'Laguna', plano: 'Plano', sombra: 'Sombra',
-  pavimento: 'Pavimento', ripio: 'Ripio', singletrack: 'Singletrack' };
-const ZONES = [...new Set(T.map(t => t.zone))];
+  pavimento: 'Pavimento', ripio: 'Ripio', singletrack: 'Singletrack', costa: 'Costa', desierto: 'Desierto', 'volcán': 'Volcán' };
+// regiones de norte a sur; solo se muestran las que tienen rutas
+const REGIONS = ['Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana', "O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos', 'Aysén', 'Magallanes'];
+const REGS = REGIONS.filter(r => T.some(t => t.region === r));
 const CERROS = T.filter(t => t.kind === 'cerro');
 // Parques: cada uno agrupa las rutas de RutaStgo que están dentro de él
 const PK = (window.PARKS_DATA ? window.PARKS_DATA.parks : []).map(p => Object.assign(p, { photos: p.photos || [], rts: p.routes.map(id => byId[id]).filter(Boolean) }));
 const pkById = Object.fromEntries(PK.map(p => [p.id, p]));
 const PARK_OF = {};
 PK.forEach(p => p.routes.forEach(id => { if (!PARK_OF[id]) PARK_OF[id] = p; }));
-const PKG = { nat: 'Naturaleza y áreas protegidas', urb: 'Parques de la ciudad' };
 const PKC = '#2b8a3e';
 const isMtn = t => t.kind === 'cerro';
 const endName = t => isMtn(t) ? 'cumbre' : 'meta';
@@ -182,7 +183,7 @@ async function wxFromApi() {
   const locs = [{ id: '_city', p: CITY, e: CITY[2] }, ...T.map(t => ({ id: t.id, p: t.top, e: t.summit || t.maxEle }))];
   const daily = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_gusts_10m_max,wind_speed_10m_max,uv_index_max,sunrise,sunset';
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + locs.map(l => l.p[0].toFixed(4)).join(',') + '&longitude=' + locs.map(l => l.p[1].toFixed(4)).join(',') +
-    '&elevation=' + locs.map(l => Math.round(l.e)).join(',') + '&daily=' + daily + '&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code&timezone=America%2FSantiago&forecast_days=7';
+    '&elevation=' + locs.map(l => Math.round(l.e)).join(',') + '&daily=' + daily + '&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code&timezone=auto&forecast_days=7';
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CITY[0]}&longitude=${CITY[1]}&hourly=pm2_5&timezone=America%2FSantiago&forecast_days=5`;
   const [js, aq] = await Promise.all([getJson(url, 20000), getJson(aqUrl, 12000).catch(() => null)]);
   const arr = Array.isArray(js) ? js : [js], by = {};
@@ -269,14 +270,14 @@ function refreshList() {
   if (F.act === 'parques') {
     const PL = parksFiltered();
     el.innerHTML = parksHTML(PL); fillIcons(el);
-    const b = $('.bar b'); if (b) b.textContent = `${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}`;
+    const b = $('.bar b'); if (b) b.textContent = `${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}${nearTxt()}`;
     if (isDesk()) drawParks(PL, false);
     return;
   }
   const L2 = filtered();
-  el.innerHTML = L2.map(t => card(t)).join('') || '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>';
+  el.innerHTML = L2.map(t => card(t)).join('') || EMPTY();
   fillIcons(el);
-  const b = $('.bar b'); if (b) b.textContent = `${L2.length} ${L2.length === 1 ? 'ruta' : 'rutas'}`;
+  const b = $('.bar b'); if (b) b.textContent = `${L2.length} ${L2.length === 1 ? 'ruta' : 'rutas'}${nearTxt()}`;
   if (isDesk()) drawOverview(L2, false);
 }
 function cityWx() {
@@ -347,18 +348,23 @@ function parkCard(p) {
 }
 function parksFiltered() {
   const q = norm(F.q.trim());
-  const res = PK.filter(p => !q || norm([p.name, p.sub, p.type, p.comuna, p.zone, p.inside.join(' '), p.rts.map(t => t.name).join(' ')].join(' ')).includes(q));
+  const res = PK.filter(p => inNear(p.c) && (!q || norm([p.name, p.sub, p.type, p.comuna, p.zone, p.region, p.inside.join(' '), p.rts.map(t => t.name).join(' ')].join(' ')).includes(q)));
   if (F.sort === 'near' && userPos) res.sort((a, b) => hav(userPos, a.c) - hav(userPos, b.c));
   return res;
 }
 function parksHTML(list) {
-  if (!list.length) return '<div class="empty">No hay parques con esa búsqueda.</div>';
+  if (!list.length) return `<div class="empty">${isNear() ? `No hay parques a menos de ${NEAR_KM} km de ti.` : 'No hay parques con esa búsqueda.'}</div>`;
   if (F.sort === 'near' && userPos) return list.map(parkCard).join('');
-  return Object.entries(PKG).map(([g, n]) => { const G = list.filter(p => p.g === g); return G.length ? `<h2 class="lhead">${n} <span class="muted">(${G.length})</span></h2>${G.map(parkCard).join('')}` : ''; }).join('');
+  return REGIONS.map(r => { const G = list.filter(p => p.region === r); return G.length ? `<h2 class="lhead">${r === 'Metropolitana' ? 'Región Metropolitana' : r} <span class="muted">(${G.length})</span></h2>${G.map(parkCard).join('')}` : ''; }).join('');
 }
 
 /* ================= filtros ================= */
-const F = { q: '', act: 'all', diff: new Set(), len: '', gain: '', dur: '', zone: '', tags: new Set(), sort: 'rec', ok: false };
+const NEAR_KM = 40; // «Cerca de mí»: solo lo que está a este radio o menos
+const isNear = () => F.sort === 'near' && !!userPos;
+const inNear = c => !isNear() || hav(userPos, c) <= NEAR_KM * 1000;
+const nearTxt = () => isNear() ? ` a menos de ${NEAR_KM} km` : '';
+const EMPTY = () => `<div class="empty">${isNear() ? `No hay rutas a menos de ${NEAR_KM} km de ti.` : 'No hay rutas con esos filtros.'}<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>`;
+const F = { q: '', act: 'all', diff: new Set(), len: '', gain: '', dur: '', reg: '', zone: '', tags: new Set(), sort: 'rec', ok: false };
 const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? isSendero(t) : F.act === 'mirador' ? t.kind === 'mirador' : F.act === 'parques' ? !!PARK_OF[t.id] : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
 const RANGES = {
   len: { '': 'Cualquiera', a: '< 5 km', b: '5–10 km', c: '10–20 km', d: '> 20 km' },
@@ -372,13 +378,15 @@ const wxLv = t => { const dd = wxDays()[wxDay], a = dd && alertsFor(t, dd.i); re
 function filtered() {
   const q = norm(F.q.trim());
   const res = T.filter(t => {
-    if (q && !norm([t.name, t.sub, t.zone, t.comuna, t.park, ACT[t.act].n, KIND[t.kind]].join(' ')).includes(q)) return false;
+    if (q && !norm([t.name, t.sub, t.zone, t.region, t.comuna, t.park, ACT[t.act].n, KIND[t.kind]].join(' ')).includes(q)) return false;
     if (!actOk(t)) return false;
+    if (!inNear(t.start)) return false;
     if (F.ok) { const dd = wxDays()[wxDay], a = dd && alertsFor(t, dd.i); if (a && a.lv > 0) return false; }
     if (F.diff.size && !F.diff.has(t.diff)) return false;
     if (!inR(t.km, F.len, [5, 10, 20])) return false;
     if (!inR(t.gain, F.gain, [500, 1000, 2000])) return false;
     if (!inR(t.days ? 9999 : tMin(t), F.dur, [180, 360, 600])) return false;
+    if (F.reg && t.region !== F.reg) return false;
     if (F.zone && t.zone !== F.zone) return false;
     for (const g of F.tags) if (!t.tags.includes(g)) return false;
     return true;
@@ -394,7 +402,7 @@ function filtered() {
   };
   return res.sort(by[F.sort] || by.rec);
 }
-const nFilters = () => F.ok + F.diff.size + !!F.len + !!F.gain + !!F.dur + !!F.zone + F.tags.size;
+const nFilters = () => F.ok + F.diff.size + !!F.len + !!F.gain + !!F.dur + !!F.reg + !!F.zone + F.tags.size;
 
 /* ================= mapa ================= */
 const BASES = {
@@ -585,29 +593,31 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <div class="hero">${RIDGE}<h1>Outdoor en Santiago</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${PK.length} parques, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
+  <div class="hero">${RIDGE}<h1>Outdoor en Chile</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${PK.length} parques, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
   ${installHint()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago · 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Buscar parque, atractivo o comuna' : 'Buscar cerro, parque, ruta o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
   <div class="segs" role="tablist" aria-label="Tipo de actividad">${segs}</div>
   ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
-  <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
+  <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}${nearTxt()}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
   <div class="list" id="list">${parksHTML(PL)}</div>` : `<div class="chips">${quick}</div>
-  <div class="bar"><b>${list.length} ${list.length === 1 ? 'ruta' : 'rutas'}</b>
+  <div class="bar"><b>${list.length} ${list.length === 1 ? 'ruta' : 'rutas'}${nearTxt()}</b>
     <select id="sort" aria-label="Ordenar">${[['rec', 'Recomendadas'], ['wx', 'Mejor clima'], ['near', 'Más cerca'], ['km', 'Más cortas'], ['kmd', 'Más largas'], ['gain', 'Menor desnivel'], ['gaind', 'Mayor desnivel'], ['alt', 'Más altas'], ['dur', 'Más rápidas'], ['rate', 'Mi valoración']].map(([k, n]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div class="list" id="list">${list.length ? list.map(t => card(t)).join('') : '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>'}</div>`}`;
+  <div class="list" id="list">${list.length ? list.map(t => card(t)).join('') : EMPTY()}</div>`}`;
   const q = $('#q');
   q.addEventListener('input', () => { F.q = q.value; refreshList(); });
   const so = $('#sort');
   if (so) so.addEventListener('change', async e => { F.sort = e.target.value; if (F.sort === 'near' && !userPos) await locate(false); route(); });
-  if (isDesk()) { if (pk) drawParks(PL, false); else drawOverview(list, false); }
-  if (isDesk() && !vExplore.fitted) { vExplore.fitted = true; map.fitBounds(L.latLngBounds(T.filter(t => t.zone !== 'Cordillera de la Costa').map(t => t.start)).pad(.1)); }
+  const fit = F.reg !== (vExplore.reg || ''); vExplore.reg = F.reg; // al cambiar de región, el mapa va a ella
+  if (isDesk()) { if (pk) drawParks(PL, fit); else drawOverview(list, fit); }
+  if (isDesk() && !vExplore.fitted) { vExplore.fitted = true; map.fitBounds(L.latLngBounds(T.filter(t => t.region === 'Metropolitana' && t.zone !== 'Cordillera de la Costa').map(t => t.start)).pad(.1)); }
 }
 function vMapa() {
   ensureMap();
   if (isDesk()) { vExplore(); return; }
   panel.innerHTML = '';
-  if (F.act === 'parques') drawParks(parksFiltered(), !vMapa.fitted); else drawOverview(filtered(), !vMapa.fitted);
+  const fit = !vMapa.fitted || F.reg !== (vMapa.reg || ''); vMapa.reg = F.reg;
+  if (F.act === 'parques') drawParks(parksFiltered(), fit); else drawOverview(filtered(), fit);
   vMapa.fitted = true;
 }
 
@@ -949,7 +959,7 @@ function vActivity() {
   const done = T.filter(t => isDone(t.id)), cd = CERROS.filter(t => isDone(t.id));
   const km = done.reduce((a, t) => a + t.km * S.done[t.id].length, 0), gain = done.reduce((a, t) => a + t.gain * S.done[t.id].length, 0);
   const pct = Math.round(cd.length / CERROS.length * 100);
-  panel.innerHTML = `<h1>Actividad</h1><p class="lead">Tu progreso por los cerros de Santiago.</p>
+  panel.innerHTML = `<h1>Actividad</h1><p class="lead">Tu progreso por los cerros de Chile.</p>
   <div class="box" style="margin-bottom:10px"><b style="font-size:20px">${cd.length} de ${CERROS.length} cerros</b><div class="meter"><i style="width:${pct}%"></i></div><span class="muted small">${pct}% de los cerros de RutaStgo</span></div>
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
   <h2>Mis cumbres</h2>
@@ -968,7 +978,7 @@ function vActivity() {
 }
 function vAbout() {
   panel.innerHTML = `<h1>Acerca de RutaStgo</h1>
-  <p>App gratuita y sin suscripción para salir al aire libre en Santiago: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
+  <p>App gratuita y sin suscripción para salir al aire libre en todo Chile, de Arica a Puerto Williams: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Instalar</h2>
   <div class="box"><ul class="bul">
     <li><b>iPhone:</b> abre la app en Safari → botón <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>.</li>
@@ -1095,14 +1105,15 @@ function filtersSheet() {
     <div class="sec"><h3>Distancia total</h3><div class="wrap">${chipset('len', RANGES.len, F.len)}</div></div>
     <div class="sec"><h3>Desnivel</h3><div class="wrap">${chipset('gain', RANGES.gain, F.gain)}</div></div>
     <div class="sec"><h3>Duración</h3><div class="wrap">${chipset('dur', RANGES.dur, F.dur)}</div></div>
-    <div class="sec"><h3>Zona</h3><div class="wrap">${chipset('zone', Object.fromEntries([['', 'Todas'], ...ZONES.map(z => [z, z])]), F.zone)}</div></div>
+    <div class="sec"><h3>Región</h3><div class="wrap">${chipset('reg', Object.fromEntries([['', 'Todo Chile'], ...REGS.map(r => [r, r])]), F.reg)}</div></div>
+    ${F.reg ? `<div class="sec"><h3>Zona</h3><div class="wrap">${chipset('zone', Object.fromEntries([['', 'Todas'], ...[...new Set(T.filter(t => t.region === F.reg).map(t => t.zone))].map(z => [z, z])]), F.zone)}</div></div>` : ''}
     <div class="sec"><h3>Características</h3><div class="wrap">${Object.entries(TAGS).map(([k, n]) => `<button class="chip ${F.tags.has(k) ? 'on' : ''}" data-ft="${k}">${n}</button>`).join('')}</div></div>
     <div class="foot"><button class="btn" data-act="clear">Limpiar</button><button class="btn primary" data-act="close">Ver ${filtered().length} rutas</button></div>`, s => {
       s.querySelector('.in').addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.act === 'close') return;
         e.stopPropagation();
-        if (b.dataset.f) { F[b.dataset.f] = b.dataset.v; draw(); }
+        if (b.dataset.f) { F[b.dataset.f] = b.dataset.v; if (b.dataset.f === 'reg') F.zone = ''; draw(); }
         else if (b.dataset.fd) { const d = +b.dataset.fd; F.diff.has(d) ? F.diff.delete(d) : F.diff.add(d); draw(); }
         else if (b.dataset.ft) { const k = b.dataset.ft; F.tags.has(k) ? F.tags.delete(k) : F.tags.add(k); draw(); }
         else if (b.dataset.fok) { F.ok = !F.ok; draw(); }
@@ -1112,7 +1123,7 @@ function filtersSheet() {
   };
   draw();
 }
-function clearFilters() { F.act = 'all'; F.ok = false; F.diff.clear(); F.len = F.gain = F.dur = F.zone = ''; F.tags.clear(); F.q = ''; if (F.sort === 'near') F.sort = 'rec'; }
+function clearFilters() { F.act = 'all'; F.ok = false; F.diff.clear(); F.len = F.gain = F.dur = F.reg = F.zone = ''; F.tags.clear(); F.q = ''; if (F.sort === 'near') F.sort = 'rec'; }
 function reviewSheet(id) {
   const t = byId[id]; let r = 0; const cond = new Set();
   const CONDS = ['Seco', 'Barro', 'Nieve', 'Hielo', 'Viento', 'Calor', 'Mucha gente', 'Sendero bloqueado', 'Bien señalizado'];

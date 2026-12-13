@@ -48,14 +48,25 @@ def load_trails():
     return json.loads(src[start:end])["trails"]
 
 
-def main():
+def main(full=False):
     trails = load_trails()
     locs = [("_city", CITY[0], CITY[1], CITY[2])]
     locs += [(t["id"], t["top"][0], t["top"][1], t.get("summit") or t["maxEle"]) for t in trails]
-    url = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(f"{l[1]:.4f}" for l in locs)
-           + "&longitude=" + ",".join(f"{l[2]:.4f}" for l in locs)
-           + "&elevation=" + ",".join(str(round(l[3])) for l in locs)
-           + "&daily=" + DAILY + "&current=" + CURRENT + "&timezone=America%2FSantiago&forecast_days=7")
+    # Open-Meteo cuenta cada lugar como una consulta (cuota gratis 10.000/día): las rutas en la misma
+    # celda de ~3 km y ±100 m de altura comparten pronóstico
+    cell = lambda l: (round(l[1] / .03), round(l[2] / .03), round(l[3] / 100))
+    uniq = {}
+    for l in locs:
+        uniq.setdefault(cell(l), l)  # el primero (la ciudad) queda primero
+    uniq = list(uniq.values())
+    # Cuota: el pronóstico de 7 días se baja una vez por hora (pasada de :07); en la de :37 solo se
+    # renueva el tiempo actual y se reutiliza el pronóstico publicado, si es de hoy y tiene todas las rutas
+    prev = None if full or datetime.now(timezone.utc).minute < 30 else previous()
+    light = bool(prev and all(l[0] in (prev.get("by") or {}) for l in locs))
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(f"{l[1]:.4f}" for l in uniq)
+           + "&longitude=" + ",".join(f"{l[2]:.4f}" for l in uniq)
+           + "&elevation=" + ",".join(str(round(l[3])) for l in uniq)
+           + "&current=" + CURRENT + "&timezone=auto" + ("" if light else "&daily=" + DAILY + "&forecast_days=7"))
     aq_url = (f"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={CITY[0]}&longitude={CITY[1]}"
               "&hourly=pm2_5&timezone=America%2FSantiago&forecast_days=5")
 
@@ -63,12 +74,13 @@ def main():
     if js is None:
         return keep_previous("no se pudo descargar el pronóstico")
     arr = js if isinstance(js, list) else [js]
-    if len(arr) != len(locs):
-        return keep_previous(f"respuesta incompleta ({len(arr)} de {len(locs)} lugares)")
-    by = {l[0]: {"d": r["daily"], "c": r.get("current")} for l, r in zip(locs, arr)}
+    if len(arr) != len(uniq):
+        return keep_previous(f"respuesta incompleta ({len(arr)} de {len(uniq)} lugares)")
+    got = {cell(l): {"d": r.get("daily"), "c": r.get("current")} for l, r in zip(uniq, arr)}
+    by = {l[0]: {"d": prev["by"][l[0]]["d"] if light else got[cell(l)]["d"], "c": got[cell(l)]["c"]} for l in locs}
 
-    aq = None
-    aqj = with_retry(lambda: get_json(aq_url, 25), tries=2)
+    aq = prev.get("aq") if light else None
+    aqj = None if light else with_retry(lambda: get_json(aq_url, 25), tries=2)
     if aqj and aqj.get("hourly"):
         days = {}
         for t, v in zip(aqj["hourly"]["time"], aqj["hourly"]["pm2_5"]):
@@ -80,23 +92,29 @@ def main():
     cur = by["_city"].get("c") or {}
     off = arr[0].get("utc_offset_seconds", -3 * 3600)
     today = (cur.get("time") or datetime.now(timezone(timedelta(seconds=off))).isoformat())[:10]
+    if light and prev.get("date") != today:  # cambió el día: hace falta el pronóstico nuevo
+        return main(full=True)
     out = {"v": 1, "at": int(time.time() * 1000), "date": today,
            "days": by["_city"]["d"]["time"], "by": by, "aq": aq, "src": "robot"}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"clima OK: {len(locs)} lugares, {len(out['days'])} días, PM2,5 {'sí' if aq else 'no'} -> {OUT}")
+    print(f"clima OK ({'solo tiempo actual' if light else 'pronóstico completo'}): {len(locs)} lugares ({len(uniq)} consultas), {len(out['days'])} días, PM2,5 {'sí' if aq else 'no'} -> {OUT}")
+
+
+def previous():
+    """El clima que está publicado ahora en el sitio (o None)."""
+    base = os.environ.get("PAGES_URL", "").rstrip("/")
+    return with_retry(lambda: get_json(base + "/data/weather.json", 20), tries=2) if base else None
 
 
 def keep_previous(reason):
     """Si Open-Meteo falla, vuelve a publicar el último clima que ya estaba en línea."""
     print(f"AVISO: {reason}; se mantiene el clima publicado anteriormente", file=sys.stderr)
-    base = os.environ.get("PAGES_URL", "").rstrip("/")
-    if base:
-        prev = with_retry(lambda: get_json(base + "/data/weather.json", 20), tries=2)
-        if prev and prev.get("by"):
-            with open(OUT, "w", encoding="utf-8") as f:
-                json.dump(prev, f, ensure_ascii=False, separators=(",", ":"))
-            print("se volvió a publicar el clima anterior")
+    prev = previous()
+    if prev and prev.get("by"):
+        with open(OUT, "w", encoding="utf-8") as f:
+            json.dump(prev, f, ensure_ascii=False, separators=(",", ":"))
+        print("se volvió a publicar el clima anterior")
     # sin clima del robot, la app lo pide directo a Open-Meteo: el sitio se publica igual
     return 0
 
