@@ -3,7 +3,7 @@ const APP = 'rs-app-v6';
 const TILES = 'rs-tiles-v1';
 const IMG = 'rs-img-v1';
 const MAX_IMG = 300;
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data/trails.js', 'data/events.js', 'privacidad.html', 'vendor/leaflet.js', 'vendor/leaflet.css',
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data/trails.js', 'data/parks.js', 'data/events.js', 'privacidad.html', 'vendor/leaflet.js', 'vendor/leaflet.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tile.openstreetmap.org', 'server.arcgisonline.com'];
 const MAX_TILES = 6000;

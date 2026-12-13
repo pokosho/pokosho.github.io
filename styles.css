@@ -294,3 +294,10 @@ textarea{min-height:90px;resize:vertical}
 .wref.spin svg.i{animation:wspin .9s linear infinite}
 @keyframes wspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.wref.spin svg.i{animation:none}}
+
+/* parques */
+.list .lhead{margin:6px 0 -2px;font-size:16px}
+.list .lhead:first-child{margin-top:0}
+.gbox.pkbox{margin:12px 0 0}
+.gbox.pkbox>svg.i:first-child{color:#2b8a3e;fill:none}
+.gbox.pkbox>svg.i:last-child{color:var(--muted)}

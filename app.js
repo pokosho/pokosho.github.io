@@ -24,7 +24,7 @@ const DIFF = [null,
   { n: 'Experto', v: '--d4', hex: '#22262b' }];
 const KIND = { cerro: 'Cerro', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
-const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
+const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', parques: 'Parques', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
 const isSendero = t => t.act === 'trek' && t.kind !== 'cerro' && t.kind !== 'mirador';
 const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosque: 'Bosque', transporte: 'Transporte público',
   agua: 'Agua en ruta', nieve: 'Nieve en invierno', 'niños': 'Apto niños', historia: 'Historia', 'alta-montaña': 'Alta montaña',
@@ -32,6 +32,13 @@ const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosqu
   pavimento: 'Pavimento', ripio: 'Ripio', singletrack: 'Singletrack' };
 const ZONES = [...new Set(T.map(t => t.zone))];
 const CERROS = T.filter(t => t.kind === 'cerro');
+// Parques: cada uno agrupa las rutas de RutaStgo que están dentro de él
+const PK = (window.PARKS_DATA ? window.PARKS_DATA.parks : []).map(p => Object.assign(p, { photos: p.photos || [], rts: p.routes.map(id => byId[id]).filter(Boolean) }));
+const pkById = Object.fromEntries(PK.map(p => [p.id, p]));
+const PARK_OF = {};
+PK.forEach(p => p.routes.forEach(id => { if (!PARK_OF[id]) PARK_OF[id] = p; }));
+const PKG = { nat: 'Naturaleza y áreas protegidas', urb: 'Parques de la ciudad' };
+const PKC = '#2b8a3e';
 const isMtn = t => t.kind === 'cerro';
 const endName = t => isMtn(t) ? 'cumbre' : 'meta';
 
@@ -43,6 +50,7 @@ const IC = {
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   back: '<path d="M15 18l-6-6 6-6"/>',
+  next: '<path d="M9 6l6 6-6 6"/>',
   nav: '<path d="M12 2l7 19-7-4-7 4 7-19z"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
@@ -258,6 +266,13 @@ function paintWx() {
 // Vuelve a filtrar y ordenar la lista de Explorar sin perder la búsqueda ni el scroll.
 function refreshList() {
   const el = $('#list'); if (!el) return;
+  if (F.act === 'parques') {
+    const PL = parksFiltered();
+    el.innerHTML = parksHTML(PL); fillIcons(el);
+    const b = $('.bar b'); if (b) b.textContent = `${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}`;
+    if (isDesk()) drawParks(PL, false);
+    return;
+  }
   const L2 = filtered();
   el.innerHTML = L2.map(t => card(t)).join('') || '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>';
   fillIcons(el);
@@ -317,9 +332,34 @@ function card(t, extra = '') {
 </a>`;
 }
 
+function parkCard(p) {
+  const ph = p.photos[0] || (p.rts[0] && p.rts[0].photos[0]);
+  const dist = userPos ? `<span>${ic('locate')}a ${fKm(hav(userPos, p.c) / 1000)}</span>` : '';
+  return `<a class="card" href="#/parque/${p.id}" data-pk="${p.id}">
+  <div class="thumb">${ph ? `<img src="${esc(ph.s)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="tact">${ic('leaf')}</span>` : (p.rts[0] ? thumb(p.rts[0]) : '')}</div>
+  <div>
+    <div class="badges"><span class="tagc">${esc(p.type)}</span></div>
+    <h3>${esc(p.name)}</h3>
+    <div class="where">${esc(p.sub ? p.sub + ' · ' : '')}${esc(p.comuna)}</div>
+    <div class="stats"><span>${ic('route')}${p.rts.length} ${p.rts.length === 1 ? 'ruta' : 'rutas'}</span><span>${ic('ticket')}${p.free ? 'Gratis' : 'Pagado'}</span>${dist}</div>
+  </div>
+</a>`;
+}
+function parksFiltered() {
+  const q = norm(F.q.trim());
+  const res = PK.filter(p => !q || norm([p.name, p.sub, p.type, p.comuna, p.zone, p.inside.join(' '), p.rts.map(t => t.name).join(' ')].join(' ')).includes(q));
+  if (F.sort === 'near' && userPos) res.sort((a, b) => hav(userPos, a.c) - hav(userPos, b.c));
+  return res;
+}
+function parksHTML(list) {
+  if (!list.length) return '<div class="empty">No hay parques con esa búsqueda.</div>';
+  if (F.sort === 'near' && userPos) return list.map(parkCard).join('');
+  return Object.entries(PKG).map(([g, n]) => { const G = list.filter(p => p.g === g); return G.length ? `<h2 class="lhead">${n} <span class="muted">(${G.length})</span></h2>${G.map(parkCard).join('')}` : ''; }).join('');
+}
+
 /* ================= filtros ================= */
 const F = { q: '', act: 'all', diff: new Set(), len: '', gain: '', dur: '', zone: '', tags: new Set(), sort: 'rec', ok: false };
-const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? isSendero(t) : F.act === 'mirador' ? t.kind === 'mirador' : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
+const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? isSendero(t) : F.act === 'mirador' ? t.kind === 'mirador' : F.act === 'parques' ? !!PARK_OF[t.id] : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
 const RANGES = {
   len: { '': 'Cualquiera', a: '< 5 km', b: '5–10 km', c: '10–20 km', d: '> 20 km' },
   gain: { '': 'Cualquiera', a: '< 500 m', b: '500–1.000 m', c: '1.000–2.000 m', d: '> 2.000 m' },
@@ -438,6 +478,37 @@ function pickGroup(g) {
   sel.clearLayers();
   g.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 6 }).addTo(sel));
 }
+const parkIcon = () => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:${PKC}"><span>${ic('leaf')}</span></div>` });
+const parkLines = (p, layer, style) => p.rts.forEach(t => L.polyline(t.pts.map(q => [q[0], q[1]]), style).addTo(layer));
+function drawParks(list, fit) {
+  ensureMap(); ov.clearLayers(); sel.clearLayers();
+  list.forEach(p => {
+    p.rts.forEach(t => L.polyline(t.pts.map(q => [q[0], q[1]]), { color: PKC, weight: 3, opacity: .55 }).on('click', () => pickPark(p.id)).addTo(ov));
+    L.marker(p.c, { icon: parkIcon(), title: p.name, riseOnHover: true })
+      .bindTooltip(esc(p.name), { direction: 'top', offset: [12, -30], className: 'tt' })
+      .on('click', () => pickPark(p.id)).addTo(ov);
+  });
+  if (fit && list.length) {
+    const core = list.filter(p => p.zone !== 'Cordillera de la Costa');
+    map.invalidateSize();
+    map.fitBounds(L.latLngBounds((core.length ? core : list).map(p => p.c)).pad(.12), { maxZoom: 13 });
+  }
+}
+function pickPark(id) {
+  const p = pkById[id];
+  if (view === 'mapa' && !isDesk()) {
+    const mc = $('#mapCard'); mc.innerHTML = parkCard(p); mc.hidden = false; fillIcons(mc);
+    sel.clearLayers(); parkLines(p, sel, { color: PKC, weight: 6 });
+    return;
+  }
+  if (view === 'explorar' || view === 'mapa') {
+    document.querySelectorAll('.card.sel').forEach(e => e.classList.remove('sel'));
+    const c = document.querySelector(`.panel .card[data-pk="${id}"]`);
+    if (c) { c.classList.add('sel'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    sel.clearLayers(); parkLines(p, sel, { color: PKC, weight: 6 });
+    if (!c) location.hash = '#/parque/' + id;
+  } else location.hash = '#/parque/' + id;
+}
 function setHover(t, s) {
   const maps = [isDesk() ? map : mini].filter(Boolean);
   maps.forEach(m => {
@@ -469,7 +540,7 @@ function locate(center = true) {
 }
 
 /* ================= router ================= */
-let view = '', cur = null, exploreScroll = 0, navCount = 0;
+let view = '', cur = null, curPk = null, exploreScroll = 0, navCount = 0;
 const panel = $('#panel');
 function route() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
@@ -479,12 +550,14 @@ function route() {
   navCount++;
   if (mini) { mini.remove(); mini = null; }
   $('#mapCard').hidden = true; $('#layerMenu').hidden = true; $('#hud').hidden = true;
-  view = ({ '': 'explorar', mapa: 'mapa', ruta: 'ruta', nav: 'nav', guardados: 'guardados', actividad: 'actividad', acerca: 'acerca', noticias: 'noticias' })[v] || 'explorar';
+  view = ({ '': 'explorar', mapa: 'mapa', ruta: 'ruta', nav: 'nav', parque: 'parque', guardados: 'guardados', actividad: 'actividad', acerca: 'acerca', noticias: 'noticias' })[v] || 'explorar';
   document.body.dataset.view = view;
-  document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === (view === 'ruta' || view === 'nav' ? 'explorar' : view)));
-  cur = id && byId[id] ? byId[id] : null;
+  document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === (view === 'ruta' || view === 'nav' || view === 'parque' ? 'explorar' : view)));
+  cur = view !== 'parque' && id && byId[id] ? byId[id] : null;
+  curPk = view === 'parque' && id ? pkById[id] || null : null;
   if ((view === 'ruta' || view === 'nav') && !cur) { location.hash = '#/'; return; }
-  ({ explorar: vExplore, mapa: vMapa, ruta: vTrail, nav: vNav, guardados: vSaved, actividad: vActivity, acerca: vAbout, noticias: vNews })[view]();
+  if (view === 'parque' && !curPk) { location.hash = '#/'; return; }
+  ({ explorar: vExplore, mapa: vMapa, ruta: vTrail, nav: vNav, parque: vPark, guardados: vSaved, actividad: vActivity, acerca: vAbout, noticias: vNews })[view]();
   fillIcons(panel);
   if (map) setTimeout(() => map.invalidateSize(), 50);
   if (view === 'explorar') { requestAnimationFrame(() => { if (isDesk()) panel.scrollTop = exploreScroll; else window.scrollTo(0, exploreScroll); }); }
@@ -499,7 +572,8 @@ function installHint() {
   return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1"><b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
 }
 function vExplore() {
-  const list = filtered(), nf_ = nFilters();
+  const pk = F.act === 'parques';
+  const list = pk ? [] : filtered(), PL = pk ? parksFiltered() : [], nf_ = nFilters();
   const nAct = a => T.filter(t => a === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === a).length;
   const segs = Object.entries(ACTF).map(([k, n]) => `<button class="seg ${F.act === k ? 'on' : ''}" data-actf="${k}">${n}</button>`).join('');
   const quick = [
@@ -511,42 +585,50 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <div class="hero">${RIDGE}<h1>Outdoor en Santiago</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
+  <div class="hero">${RIDGE}<h1>Outdoor en Santiago</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${PK.length} parques, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
   ${installHint()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago · 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
-  <label class="search">${ic('search')}<input id="q" type="search" placeholder="Buscar cerro, parque, ruta o comuna" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
+  <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Buscar parque, atractivo o comuna' : 'Buscar cerro, parque, ruta o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
   <div class="segs" role="tablist" aria-label="Tipo de actividad">${segs}</div>
-  <div class="chips">${quick}</div>
+  ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
+  <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
+  <div class="list" id="list">${parksHTML(PL)}</div>` : `<div class="chips">${quick}</div>
   <div class="bar"><b>${list.length} ${list.length === 1 ? 'ruta' : 'rutas'}</b>
     <select id="sort" aria-label="Ordenar">${[['rec', 'Recomendadas'], ['wx', 'Mejor clima'], ['near', 'Más cerca'], ['km', 'Más cortas'], ['kmd', 'Más largas'], ['gain', 'Menor desnivel'], ['gaind', 'Mayor desnivel'], ['alt', 'Más altas'], ['dur', 'Más rápidas'], ['rate', 'Mi valoración']].map(([k, n]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div class="list" id="list">${list.length ? list.map(t => card(t)).join('') : '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>'}</div>`;
+  <div class="list" id="list">${list.length ? list.map(t => card(t)).join('') : '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>'}</div>`}`;
   const q = $('#q');
   q.addEventListener('input', () => { F.q = q.value; refreshList(); });
-  $('#sort').addEventListener('change', async e => { F.sort = e.target.value; if (F.sort === 'near' && !userPos) await locate(false); route(); });
-  if (isDesk()) drawOverview(list, false);
+  const so = $('#sort');
+  if (so) so.addEventListener('change', async e => { F.sort = e.target.value; if (F.sort === 'near' && !userPos) await locate(false); route(); });
+  if (isDesk()) { if (pk) drawParks(PL, false); else drawOverview(list, false); }
   if (isDesk() && !vExplore.fitted) { vExplore.fitted = true; map.fitBounds(L.latLngBounds(T.filter(t => t.zone !== 'Cordillera de la Costa').map(t => t.start)).pad(.1)); }
 }
 function vMapa() {
   ensureMap();
-  const list = filtered();
   if (isDesk()) { vExplore(); return; }
   panel.innerHTML = '';
-  drawOverview(list, !vMapa.fitted); vMapa.fitted = true;
+  if (F.act === 'parques') drawParks(parksFiltered(), !vMapa.fitted); else drawOverview(filtered(), !vMapa.fitted);
+  vMapa.fitted = true;
 }
 
+const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 1}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
+const goBtns = c => `<div class="btnrow" style="margin-top:12px">
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}">${ic('sign')}Google Maps</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${c[0]},${c[1]}">${ic('sign')}Apple Maps</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${c[0]},${c[1]}&navigate=yes">${ic('sign')}Waze</a>
+  </div>`;
 function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
-  const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
-  const off = S.offline[t.id];
+  const off = S.offline[t.id], pk = PARK_OF[t.id];
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${t.name} ${t.comuna} Chile`);
-  const gal = t.photos.length ? `<div class="gal" aria-label="Fotos">${t.photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(t.name)}, foto ${i + 1}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
   panel.innerHTML = `
   <button class="back" data-act="back">${ic('back')}Volver</button>
-  ${gal}
+  ${galHTML(t.photos, t.name)}
   <div class="dhead">
     <div class="badges">${diffPill(t)}${t.classic ? '<span class="tagc">Clásico</span>' : ''}<span class="tagc">${KIND[t.kind]}</span>${isDone(t.id) ? `<span class="tagc">${ic('check')} Completado</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>
     <h1>${esc(t.name)}</h1>
-    <div class="sub">${esc(t.sub ? t.sub + ' · ' : '')}${esc(t.park)} · ${esc(t.comuna)}${r ? ' · ' + stars(r) : ''}</div>
+    <div class="sub">${esc(t.sub ? t.sub + ' · ' : '')}${pk ? `<a href="#/parque/${pk.id}">${esc(t.park)}</a>` : esc(t.park)} · ${esc(t.comuna)}${r ? ' · ' + stars(r) : ''}</div>
   </div>
   <div class="mini" id="mini"></div>
   <div class="actions">
@@ -569,17 +651,14 @@ function vTrail() {
   <h2>Descripción</h2>
   <p>${esc(t.desc)}</p>
   ${t.tags.length ? `<div class="badges">${t.tags.map(g => `<span class="pill">${esc(TAGS[g] || g)}</span>`).join('')}</div>` : ''}
+  ${pk ? `<a class="box gbox pkbox" href="#/parque/${pk.id}">${ic('leaf')}<span><b>Está en ${esc(pk.name)}</b><br><span class="muted small">Mira qué más hay en el parque${pk.rts.length === 2 ? ' y su otra ruta' : pk.rts.length > 2 ? ` y sus otras ${pk.rts.length - 1} rutas` : ''}.</span></span>${ic('next')}</a>` : ''}
   <h2>Clima y alertas · 7 días</h2>
   <div id="wx" class="box small muted">Cargando pronóstico…</div>
   <h2>Cómo llegar y acceso</h2>
   <div class="box"><dl class="kv">
     ${kv('Inicio', t.trailhead)}${kv('Administra', t.park)}${kv('Entrada', t.fee)}${kv('Horario', t.hours)}${kv('Mascotas', t.pets)}${kv('Transporte', t.transport)}
   </dl>
-  <div class="btnrow" style="margin-top:12px">
-    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${t.start[0]},${t.start[1]}">${ic('sign')}Google Maps</a>
-    <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${t.start[0]},${t.start[1]}">${ic('sign')}Apple Maps</a>
-    <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${t.start[0]},${t.start[1]}&navigate=yes">${ic('sign')}Waze</a>
-  </div>
+  ${goBtns(t.start)}
   <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
   <h2>Cuándo ir</h2>
   <div class="box"><dl class="kv">${kv('Mejor época', t.season)}${kv('Agua', t.water)}</dl></div>
@@ -605,6 +684,60 @@ function vTrail() {
   }
   profile($('#prof'), t);
   weather(t);
+}
+
+/* ---- página de un parque ---- */
+function vPark() {
+  const p = curPk;
+  const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${p.name} ${p.comuna.split(' · ')[0]} Chile`);
+  panel.innerHTML = `
+  <button class="back" data-act="back">${ic('back')}Volver</button>
+  ${galHTML(p.photos, p.name)}
+  <div class="dhead">
+    <div class="badges"><span class="tagc">${ic('leaf')} ${esc(p.type)}</span>${p.free ? '<span class="tagc">Gratis</span>' : ''}</div>
+    <h1>${esc(p.name)}</h1>
+    <div class="sub">${esc(p.sub ? p.sub + ' · ' : '')}${esc(p.comuna)} · ${esc(p.zone)}</div>
+  </div>
+  <div class="mini" id="mini"></div>
+  <div class="actions">
+    <a class="act primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}">${ic('sign')}Cómo llegar</a>
+    <button class="act" data-act="pkshare">${ic('share')}Compartir</button>
+  </div>
+  <p>${esc(p.desc)}</p>
+  ${p.note ? `<div class="box warnbox small">${esc(p.note)}</div>` : ''}
+  <h2>Qué hay dentro</h2>
+  <div class="box"><ul class="bul">${p.inside.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+  <h2>Rutas en este parque <span class="muted">(${p.rts.length})</span></h2>
+  <div class="list">${p.rts.map(t => card(t)).join('')}</div>
+  <h2>Entrada, horario y acceso</h2>
+  <div class="box"><dl class="kv">${kv('Entrada', p.fee)}${kv('Horario', p.hours)}${kv('Mascotas', p.pets)}${kv('Transporte', p.transport)}${kv('Administra', p.admin)}</dl>
+  ${goBtns(p.c)}
+  <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
+  <h2>Valoraciones</h2>
+  <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
+  <h2>Fuentes</h2>
+  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ' Fotos de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> con licencias libres (autor y licencia en cada foto).' : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p>`;
+
+  const draw = (m, layer) => {
+    const b = L.latLngBounds([p.c]);
+    p.rts.forEach(t => {
+      const ll = t.pts.map(q => [q[0], q[1]]);
+      L.polyline(ll, { color: '#fff', weight: 8, opacity: .9 }).addTo(layer);
+      L.polyline(ll, { color: '#d6336c', weight: 4 }).bindTooltip(esc(t.name), { sticky: true, className: 'tt' }).on('click', () => { location.hash = '#/ruta/' + t.id; }).addTo(layer);
+      b.extend(L.latLngBounds(ll));
+    });
+    L.marker(p.c, { icon: parkIcon(), title: p.name }).bindTooltip(esc(p.name), { direction: 'top', offset: [12, -30], className: 'tt' }).addTo(layer);
+    m.invalidateSize();
+    m.fitBounds(b.pad(.1));
+  };
+  if (isDesk()) {
+    ensureMap(); ov.clearLayers(); sel.clearLayers();
+    PK.forEach(o => { if (o !== p) L.marker(o.c, { icon: parkIcon(), title: o.name, opacity: .55 }).on('click', () => { location.hash = '#/parque/' + o.id; }).addTo(ov); });
+    draw(map, sel);
+  } else {
+    mini = makeMap('mini', { zoomControl: false });
+    draw(mini, L.layerGroup().addTo(mini));
+  }
 }
 
 /* ---- perfil interactivo ---- */
@@ -835,7 +968,7 @@ function vActivity() {
 }
 function vAbout() {
   panel.innerHTML = `<h1>Acerca de RutaStgo</h1>
-  <p>App gratuita y sin suscripción para salir al aire libre en Santiago: cerros, senderos, miradores, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
+  <p>App gratuita y sin suscripción para salir al aire libre en Santiago: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Instalar</h2>
   <div class="box"><ul class="bul">
     <li><b>iPhone:</b> abre la app en Safari → botón <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>.</li>
@@ -856,7 +989,7 @@ function vAbout() {
   <p class="small">RutaStgo no tiene cuentas ni servidores propios: tus guardados, reseñas y recorridos quedan en tu dispositivo. Tu ubicación se usa solo en el dispositivo para navegar. <a href="privacidad.html">Política de privacidad</a>.</p>
   <h2>Importante</h2>
   <p class="small">Las rutas son una guía y pueden diferir del terreno. Tarifas y horarios son referenciales. Revisa el clima, avisa tu itinerario, lleva agua, abrigo, linterna y batería extra. En alta montaña, la altura y el clima pueden ser peligrosos.</p>
-  <p class="src">Versión de datos ${esc(window.RUTAS_DATA ? window.RUTAS_DATA.version : '')} · ${T.length} rutas · eventos al ${esc(fDate(EV.updated || today()))}.</p>`;
+  <p class="src">Versión de datos ${esc(window.RUTAS_DATA ? window.RUTAS_DATA.version : '')} · ${T.length} rutas · ${PK.length} parques · eventos al ${esc(fDate(EV.updated || today()))}.</p>`;
   if (isDesk()) drawOverview(T, false);
 }
 
@@ -1098,6 +1231,13 @@ document.addEventListener('click', async e => {
     case 'share': {
       const url = location.href;
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
+      else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }
+      break;
+    }
+    case 'pkshare': {
+      if (!curPk) break;
+      const url = location.href;
+      if (navigator.share) { try { await navigator.share({ title: curPk.name, text: `${curPk.name}: qué hay dentro y sus rutas`, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }
       break;
     }
