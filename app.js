@@ -77,6 +77,7 @@ const IC = {
   bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/>',
   ticket: '<path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12"/>',
   upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5 3-7.5M14 5h2.5l-1.5 4"/>',
   run: '<circle cx="15" cy="4.5" r="2"/><path d="M7 21l3.5-6 3 2.5V22M5 11.5l3-3.5h5l2.5 4 3.5 1M10.5 15l1-6"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4.5M12 17.2v.3"/>',
@@ -138,18 +139,22 @@ function nearest(t, p) {
 
 /* ================= clima 7 días y alertas (Open-Meteo) ================= */
 // Un solo pedido trae el pronóstico diario de Santiago y del punto más alto de cada ruta.
-// Se guarda en el dispositivo y se renueva cada 3 horas o al cambiar el día.
+// Se guarda en el dispositivo y se renueva cada 30 minutos, al cambiar el día, al volver a
+// la app y al recuperar la conexión. Si falla, reintenta a los 2 minutos.
 const WXKEY = 'rutastgo:wx2', CITY = [-33.4378, -70.6504, 570];
-let WXB = null;
+const WX_MAX_AGE = 30 * 60e3, WX_RETRY = 2 * 60e3, WX_OLD = 3 * 3600e3;
+let WXB = null, wxFailAt = 0;
 try { WXB = JSON.parse(localStorage.getItem(WXKEY) || 'null'); } catch (e) { WXB = null; }
 const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const wxFresh = () => WXB && WXB.date === today() && Date.now() - WXB.at < 3 * 3600e3;
+// una hora de descarga "en el futuro" (por ejemplo, si cambió el reloj del teléfono) cuenta como vencida
+const wxFresh = () => { if (!WXB || WXB.date !== today()) return false; const age = Date.now() - WXB.at; return age >= 0 && age < WX_MAX_AGE; };
 async function getJson(url, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(to); }
+  try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(to); }
 }
 function loadWx(force) {
   if (!force && wxFresh()) return Promise.resolve(WXB);
+  if (!force && Date.now() - wxFailAt < WX_RETRY) return Promise.reject(new Error('reintento pendiente'));
   if (loadWx.p) return loadWx.p;
   const locs = [{ id: '_city', p: CITY, e: CITY[2] }, ...T.map(t => ({ id: t.id, p: t.top, e: t.summit || t.maxEle }))];
   const daily = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_gusts_10m_max,wind_speed_10m_max,uv_index_max,sunrise,sunset';
@@ -166,12 +171,15 @@ function loadWx(force) {
       aq.hourly.time.forEach((x, i) => { const v = aq.hourly.pm2_5[i]; if (v != null) (m[x.slice(0, 10)] = m[x.slice(0, 10)] || []).push(v); });
       aqd = Object.fromEntries(Object.entries(m).filter(([, v]) => v.length >= 12).map(([d, v]) => [d, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]));
     }
-    WXB = { at: Date.now(), date: today(), days: by._city.d.time, by, aq: aqd };
+    if (!by._city || !by._city.d || T.some(t => !by[t.id])) throw new Error('pronóstico incompleto');
+    WXB = { at: Date.now(), date: today(), days: by._city.d.time, by, aq: aqd || (WXB && WXB.aq) || null };
+    wxFailAt = 0;
     try { localStorage.setItem(WXKEY, JSON.stringify(WXB)); } catch (e) { /* sin espacio */ }
     return WXB;
-  })().finally(() => { loadWx.p = null; });
+  })().catch(e => { wxFailAt = Date.now(); throw e; }).finally(() => { loadWx.p = null; });
   return loadWx.p;
 }
+const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60e3); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : 'hace más de un día'; };
 // Índices de los días de pronóstico desde hoy (si el pronóstico guardado es de ayer, se corre).
 const wxDays = () => { if (!WXB) return []; const k = WXB.days.indexOf(today()); return k < 0 ? [] : WXB.days.slice(k).map((d, j) => ({ d, i: k + j })); };
 const dayName = (d, j, short) => j === 0 ? 'Hoy' : j === 1 && !short ? 'Mañana' : new Date(d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric' });
@@ -207,14 +215,33 @@ function wxBadge(t, short) {
   const L_ = LV[a.lv];
   return `<span class="wxb ${L_.c}" title="${esc(a.R.map(r => r.txt).join(' '))}">${ic(L_.i)}${short ? '' : L_.n}${wxDay ? ` · ${esc(dayName(day.d, wxDay))}` : ''}</span>`;
 }
+// Aplica el pronóstico vigente a todo lo que está en pantalla: tarjetas, lista filtrada y
+// ordenada, franja de 7 días, detalle de la ruta, mapa y eventos.
+let wxPaintKey = '';
 function paintWx() {
+  const n = wxDays().length;
+  if (wxDay > Math.max(0, n - 1)) wxDay = Math.max(0, n - 1);
+  wxPaintKey = today() + '|' + (WXB ? WXB.at : 0);
+  if (view === 'explorar' && (F.ok || F.sort === 'wx')) refreshList();
   document.querySelectorAll('[data-w]').forEach(el => { const t = byId[el.dataset.w]; if (t) { el.innerHTML = wxBadge(t); } });
   const cw = document.getElementById('citywx'); if (cw) { cw.innerHTML = cityWx(); }
-  const dw = document.getElementById('wx'); if (dw && cur && view === 'ruta') weather(cur);
+  if (cur && view === 'ruta') weather(cur);
+  if (view === 'mapa' && !isDesk()) drawOverview(filtered(), false);
+  document.querySelectorAll('[data-evw]').forEach(el => { const e = evById(el.dataset.evw); el.innerHTML = e ? evWx(e) : ''; });
+  fillIcons(document.body);
+}
+// Vuelve a filtrar y ordenar la lista de Explorar sin perder la búsqueda ni el scroll.
+function refreshList() {
+  const el = $('#list'); if (!el) return;
+  const L2 = filtered();
+  el.innerHTML = L2.map(t => card(t)).join('') || '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>';
+  fillIcons(el);
+  const b = $('.bar b'); if (b) b.textContent = `${L2.length} ${L2.length === 1 ? 'ruta' : 'rutas'}`;
+  if (isDesk()) drawOverview(L2, false);
 }
 function cityWx() {
   const ds = wxDays(), c = WXB && WXB.by._city;
-  if (!c || !ds.length) return `<div class="muted small">${navigator.onLine === false ? 'Sin conexión: el clima se actualizará al volver la señal.' : 'Cargando el clima de Santiago…'}</div>`;
+  if (!c || !ds.length) return `<div class="muted small">${navigator.onLine === false ? 'Sin conexión: el clima se actualizará solo al volver la señal.' : wxFailAt ? 'No se pudo cargar el clima. Reintentando en unos minutos…' : 'Cargando el clima de Santiago…'}</div>`;
   const cnt = [0, 0, 0];
   T.forEach(t => { const a = alertsFor(t, ds[wxDay] ? ds[wxDay].i : ds[0].i); if (a) cnt[a.lv]++; });
   const days = ds.map(({ d, i }, j) => {
@@ -224,7 +251,8 @@ function cityWx() {
   const sel = ds[wxDay] || ds[0];
   return `<div class="wdays">${days}</div>
   <div class="wsum small"><span class="wxb l0">${ic('shield')}${cnt[0]} buen día</span><span class="wxb l1">${ic('alert')}${cnt[1]} precaución</span><span class="wxb l2">${ic('alert')}${cnt[2]} no recomendadas</span>
-  <span class="muted">· ${esc(dayName(sel.d, wxDay))} · actualizado ${new Date(WXB.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</span></div>`;
+  <span class="muted">· ${esc(dayName(sel.d, wxDay))}</span></div>
+  <div class="wupd small ${Date.now() - WXB.at > WX_OLD ? 'old' : ''}">${ic('clock')}<span>Actualizado ${agoTxt(WXB.at)} (${new Date(WXB.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })})${Date.now() - WXB.at > WX_OLD ? ' · sin conexión, se renovará al volver la señal' : ' · se renueva solo cada 30 min'}</span><button class="wref" data-act="wxnow" aria-label="Actualizar el clima ahora" title="Actualizar ahora">${ic('refresh')}</button></div>`;
 }
 
 /* ================= miniatura SVG ================= */
@@ -274,6 +302,8 @@ const RANGES = {
 };
 const inR = (v, key, cuts) => !key || (key === 'a' ? v < cuts[0] : key === 'b' ? v >= cuts[0] && v < cuts[1] : key === 'c' ? v >= cuts[1] && v < cuts[2] : v >= cuts[2]);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// nivel de alerta de una ruta para el día elegido (sin pronóstico cuenta como 1)
+const wxLv = t => { const dd = wxDays()[wxDay], a = dd && alertsFor(t, dd.i); return a ? a.lv : 1; };
 function filtered() {
   const q = norm(F.q.trim());
   const res = T.filter(t => {
@@ -290,6 +320,7 @@ function filtered() {
   });
   const by = {
     rec: (a, b) => (b.classic - a.classic) || a.order - b.order,
+    wx: (a, b) => wxLv(a) - wxLv(b) || (b.classic - a.classic) || a.order - b.order,
     near: (a, b) => userPos ? hav(userPos, a.start) - hav(userPos, b.start) : a.order - b.order,
     km: (a, b) => a.km - b.km, kmd: (a, b) => b.km - a.km,
     gain: (a, b) => a.gain - b.gain, gaind: (a, b) => b.gain - a.gain,
@@ -462,10 +493,10 @@ function vExplore() {
   <div class="segs" role="tablist" aria-label="Tipo de actividad">${segs}</div>
   <div class="chips">${quick}</div>
   <div class="bar"><b>${list.length} ${list.length === 1 ? 'ruta' : 'rutas'}</b>
-    <select id="sort" aria-label="Ordenar">${[['rec', 'Recomendadas'], ['near', 'Más cerca'], ['km', 'Más cortas'], ['kmd', 'Más largas'], ['gain', 'Menor desnivel'], ['gaind', 'Mayor desnivel'], ['alt', 'Más altas'], ['dur', 'Más rápidas'], ['rate', 'Mi valoración']].map(([k, n]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <select id="sort" aria-label="Ordenar">${[['rec', 'Recomendadas'], ['wx', 'Mejor clima'], ['near', 'Más cerca'], ['km', 'Más cortas'], ['kmd', 'Más largas'], ['gain', 'Menor desnivel'], ['gaind', 'Mayor desnivel'], ['alt', 'Más altas'], ['dur', 'Más rápidas'], ['rate', 'Mi valoración']].map(([k, n]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="list" id="list">${list.length ? list.map(t => card(t)).join('') : '<div class="empty">No hay rutas con esos filtros.<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>'}</div>`;
   const q = $('#q');
-  q.addEventListener('input', () => { F.q = q.value; const L2 = filtered(); $('#list').innerHTML = L2.map(t => card(t)).join('') || '<div class="empty">Sin resultados.</div>'; fillIcons($('#list')); $('.bar b').textContent = `${L2.length} ${L2.length === 1 ? 'ruta' : 'rutas'}`; if (isDesk()) drawOverview(L2, false); });
+  q.addEventListener('input', () => { F.q = q.value; refreshList(); });
   $('#sort').addEventListener('change', async e => { F.sort = e.target.value; if (F.sort === 'near' && !userPos) await locate(false); route(); });
   if (isDesk()) drawOverview(list, false);
   if (isDesk() && !vExplore.fitted) { vExplore.fitted = true; map.fitBounds(L.latLngBounds(T.filter(t => t.zone !== 'Cordillera de la Costa').map(t => t.start)).pad(.1)); }
@@ -612,20 +643,22 @@ function weather(t) {
     return;
   }
   const ele = t.summit || t.maxEle, d = w.d, c = w.c;
+  // conserva los días que la persona dejó abiertos cuando el pronóstico se renueva
+  const was = box.dataset.t === t.id ? new Set([...box.querySelectorAll('details[open]')].map(x => x.dataset.d)) : null;
   const i0 = ds[0].i, sunset = d.sunset[i0].slice(11, 16), sunrise = d.sunrise[i0].slice(11, 16);
   const [sh, sm] = sunset.split(':').map(Number), latest = sh * 60 + sm - tMin(t) - 30;
   const rows = ds.map(({ d: x, i }, j) => {
     const a = alertsFor(t, i), [ii, nn] = wmo(d.weather_code[i]), L_ = LV[a.lv];
-    return `<details class="wrow ${L_.c}" ${j === 0 && a.lv ? 'open' : ''}><summary><span class="wd">${esc(dayName(x, j))}</span>${ic(ii)}<span class="wt"><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°</span><span class="ww muted">${ic('wind')}${Math.round(d.wind_gusts_10m_max[i])}</span><span class="wxb ${L_.c}">${ic(L_.i)}${L_.n}</span></summary>
+    return `<details class="wrow ${L_.c}" data-d="${x}" ${(was ? was.has(x) : j === 0 && a.lv) ? 'open' : ''}><summary><span class="wd">${esc(dayName(x, j))}</span>${ic(ii)}<span class="wt"><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°</span><span class="ww muted">${ic('wind')}${Math.round(d.wind_gusts_10m_max[i])}</span><span class="wxb ${L_.c}">${ic(L_.i)}${L_.n}</span></summary>
       <div class="wdet small">${nn} · lluvia ${d.precipitation_probability_max[i] ?? 0}% (${nf(d.precipitation_sum[i] || 0, 1)} mm) · ráfagas ${Math.round(d.wind_gusts_10m_max[i])} km/h · UV ${Math.round(d.uv_index_max[i] ?? 0)}${a.aq != null ? ` · PM2,5 ≈ ${a.aq} µg/m³` : ''}
       ${a.R.length ? `<ul class="bul">${a.R.map(r => `<li>${esc(r.txt)}</li>`).join('')}</ul>` : '<p style="margin:6px 0 0">Sin alertas: buen día para salir. Lleva igual agua, protector y abrigo.</p>'}</div></details>`;
   }).join('');
   const [ci, cn] = c ? wmo(c.weather_code) : ['cloud', ''];
-  box.className = '';
-  box.innerHTML = `<div class="box">${c && WXB.date === today() ? `<div class="wxnow">${ic(ci)}<div><div class="t">${Math.round(c.temperature_2m)}°</div><div class="muted small">Ahora en ${isMtn(t) ? 'la cumbre' : 'el punto más alto'}: ${cn} · sensación ${Math.round(c.apparent_temperature)}° · viento ${Math.round(c.wind_speed_10m)} km/h (ráfagas ${Math.round(c.wind_gusts_10m)})</div></div></div>` : ''}
+  box.className = ''; box.dataset.t = t.id;
+  box.innerHTML = `<div class="box">${c && WXB.date === today() && Date.now() - WXB.at < WX_OLD ? `<div class="wxnow">${ic(ci)}<div><div class="t">${Math.round(c.temperature_2m)}°</div><div class="muted small">Ahora en ${isMtn(t) ? 'la cumbre' : 'el punto más alto'}: ${cn} · sensación ${Math.round(c.apparent_temperature)}° · viento ${Math.round(c.wind_speed_10m)} km/h (ráfagas ${Math.round(c.wind_gusts_10m)})</div></div></div>` : ''}
     <div class="wrows">${rows}</div>
     <p class="small" style="margin:10px 0 0">Hoy sale el sol a las ${sunrise} y se pone a las ${sunset}. ${t.days ? '' : latest > 0 ? `Para volver con luz, empieza antes de las <b>${String(Math.floor(latest / 60)).padStart(2, '0')}:${String(latest % 60).padStart(2, '0')}</b>.` : ''}</p>
-    <p class="src" style="margin:6px 0 0">Pronóstico a ${fM(ele)} de <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · actualizado ${new Date(WXB.at).toLocaleString('es-CL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · Las alertas son orientativas: revisa también los avisos oficiales.</p></div>`;
+    <p class="src" style="margin:6px 0 0">Pronóstico a ${fM(ele)} de <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · actualizado ${agoTxt(WXB.at)}, se renueva solo cada 30 min · Las alertas son orientativas: revisa también los avisos oficiales.</p></div>`;
   fillIcons(box);
 }
 
@@ -830,7 +863,7 @@ function evCard(e) {
       <b class="evn">${esc(e.name)}</b>
       <span class="muted small">${esc(when)}${e.time ? ' · ' + esc(e.time) : ''} · ${esc(e.comuna)}</span>
       <span class="evdist">${(e.dist || []).map(x => `<span>${esc(x)}</span>`).join('')}</span>
-      ${evWx(e)}</span></button>`;
+      <span data-evw="${esc(e.id)}">${evWx(e)}</span></span></button>`;
 }
 function vNews() {
   const all = evAll(), list = all.filter(evOk), tbd = (EV.items || []).filter(e => !e.date && evOk(e));
@@ -1019,7 +1052,7 @@ document.addEventListener('click', async e => {
   if (!b) { if (!$('#layerMenu').hidden && !e.target.closest('#layerMenu,#btnLayers')) $('#layerMenu').hidden = true; return; }
   if (b.dataset.layer) { S.layer = b.dataset.layer; save(); setBase(map, S.layer); setBase(mini, S.layer); $('#layerMenu').hidden = true; return; }
   if (b.dataset.actf) { F.act = b.dataset.actf; return route(); }
-  if (b.dataset.wday) { wxDay = +b.dataset.wday; return F.ok ? route() : paintWx(); }
+  if (b.dataset.wday) { wxDay = +b.dataset.wday; return paintWx(); }
   if (b.dataset.evk) { EF.kind = b.dataset.evk; return route(); }
   if (b.dataset.evf) { EF[b.dataset.evf] = !EF[b.dataset.evf]; return route(); }
   if (b.dataset.ev && !b.dataset.act) { evSheet(b.dataset.ev); return; }
@@ -1060,6 +1093,11 @@ document.addEventListener('click', async e => {
     case 'hidehint': S.hideHint = true; save(); route(); break;
     case 'mcclose': $('#mapCard').hidden = true; sel.clearLayers(); break;
     case 'okday': F.ok = !F.ok; route(); break;
+    case 'wxnow': {
+      b.classList.add('spin');
+      loadWx(true).then(() => { paintWx(); toast('Clima actualizado'); }, () => { paintWx(); toast(navigator.onLine === false ? 'Sin conexión: se actualizará al volver la señal' : 'No se pudo actualizar el clima, reintentando pronto'); });
+      break;
+    }
     case 'ics': { const ev = evById(b.dataset.ev); if (ev) download(`${slug(ev.name)}.ics`, icsFor(ev), 'text/calendar'); break; }
     case 'evshare': {
       const ev = evById(b.dataset.ev); if (!ev) break;
@@ -1087,11 +1125,23 @@ if (!T.length) { panel.innerHTML = '<p>No se pudieron cargar las rutas.</p>'; re
 addEventListener('hashchange', route);
 ensureMap();
 route();
-// Clima: se renueva al abrir la app, al volver a ella y cada hora si quedó abierta.
-const refreshWx = () => { if (!wxFresh()) loadWx().then(paintWx, paintWx); };
+// Clima siempre al día: se revisa cada minuto mientras la app está abierta.
+// - Si el pronóstico tiene más de 30 min (o es de otro día), se descarga de nuevo.
+// - A medianoche "Hoy" pasa al día siguiente y todas las alertas se recalculan.
+// - Al volver a la app, al recuperar la señal o al reabrirla, se revisa de inmediato.
+// Con la app cerrada no corre nada: al abrirla se actualiza lo primero.
+function wxTick() {
+  if (document.visibilityState === 'hidden') return;
+  if (!wxFresh() && navigator.onLine !== false) loadWx().then(paintWx, paintWx);
+  if (wxPaintKey && !wxPaintKey.startsWith(today() + '|')) paintWx();
+  else { const cw = document.getElementById('citywx'); if (cw && !cw.contains(document.activeElement)) { cw.innerHTML = cityWx(); fillIcons(cw); } } // refresca el "hace X min"
+}
+if (WXB) paintWx();
 loadWx().then(paintWx, paintWx);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshWx(); });
-addEventListener('online', refreshWx);
-setInterval(refreshWx, 60 * 60e3);
+document.addEventListener('visibilitychange', wxTick);
+addEventListener('focus', wxTick);
+addEventListener('pageshow', wxTick);
+addEventListener('online', () => { wxFailAt = 0; wxTick(); });
+setInterval(wxTick, 60e3);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

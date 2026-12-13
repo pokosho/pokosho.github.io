@@ -1,7 +1,6 @@
 /* RutaStgo service worker: app sin conexión + caché de mapas */
-const APP = 'rs-app-v2';
+const APP = 'rs-app-v3';
 const TILES = 'rs-tiles-v1';
-const WX = 'rs-wx-v1';
 const IMG = 'rs-img-v1';
 const MAX_IMG = 300;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data/trails.js', 'data/events.js', 'privacidad.html', 'vendor/leaflet.js', 'vendor/leaflet.css',
@@ -13,7 +12,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => ![APP, TILES, WX, IMG].includes(k)).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => ![APP, TILES, IMG].includes(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -65,12 +64,9 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Clima: red primero, si no hay conexión el último pronóstico guardado
-  if (url.hostname === 'api.open-meteo.com') {
-    e.respondWith(fetch(req).then(res => { const cl = res.clone(); caches.open(WX).then(c => c.put(req, cl)); return res; })
-      .catch(() => caches.match(req)));
-    return;
-  }
+  // Clima: siempre directo a la red. La app guarda su propia copia con la hora real de
+  // descarga, así nunca muestra un pronóstico viejo como si fuera nuevo.
+  if (url.hostname.endsWith('open-meteo.com')) return;
 
   // App: red primero (versión más nueva); sin señal o red lenta (>3 s), la copia guardada
   if (url.origin === self.location.origin) {
