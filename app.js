@@ -138,48 +138,72 @@ function nearest(t, p) {
 }
 
 /* ================= clima 7 días y alertas (Open-Meteo) ================= */
-// Un solo pedido trae el pronóstico diario de Santiago y del punto más alto de cada ruta.
-// Se guarda en el dispositivo y se renueva cada 30 minutos, al cambiar el día, al volver a
-// la app y al recuperar la conexión. Si falla, reintenta a los 2 minutos.
+// El clima viene de dos fuentes:
+//  1) data/weather.json, que un robot de GitHub Actions renueva cada 30 minutos en el servidor,
+//     aunque nadie tenga la app abierta (ver .github/workflows/publicar.yml);
+//  2) si ese archivo tiene más de 45 minutos o no está, la app lo pide directo a Open-Meteo.
+// En el dispositivo se guarda la última copia y se vuelve a revisar cada 30 minutos, al cambiar
+// el día, al volver a la app y al recuperar la conexión. Si falla, reintenta a los 2 minutos.
 const WXKEY = 'rutastgo:wx2', CITY = [-33.4378, -70.6504, 570];
-const WX_MAX_AGE = 30 * 60e3, WX_RETRY = 2 * 60e3, WX_OLD = 3 * 3600e3;
+const WX_MAX_AGE = 30 * 60e3, WX_SRV_MAX = 45 * 60e3, WX_RETRY = 2 * 60e3, WX_OLD = 3 * 3600e3;
 let WXB = null, wxFailAt = 0;
 try { WXB = JSON.parse(localStorage.getItem(WXKEY) || 'null'); } catch (e) { WXB = null; }
 const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// una hora de descarga "en el futuro" (por ejemplo, si cambió el reloj del teléfono) cuenta como vencida
-const wxFresh = () => { if (!WXB || WXB.date !== today()) return false; const age = Date.now() - WXB.at; return age >= 0 && age < WX_MAX_AGE; };
+// "got" = cuándo lo recibió este teléfono; "at" = cuándo se descargó el pronóstico.
+// Una hora "en el futuro" (por ejemplo, si cambió el reloj del teléfono) cuenta como vencida.
+const wxFresh = () => {
+  if (!WXB || WXB.date !== today()) return false;
+  const got = Date.now() - (WXB.got || WXB.at), age = Date.now() - WXB.at;
+  return got >= 0 && got < WX_MAX_AGE && age < WX_MAX_AGE + WX_SRV_MAX;
+};
 async function getJson(url, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(to); }
 }
-function loadWx(force) {
-  if (!force && wxFresh()) return Promise.resolve(WXB);
-  if (!force && Date.now() - wxFailAt < WX_RETRY) return Promise.reject(new Error('reintento pendiente'));
-  if (loadWx.p) return loadWx.p;
+const wxOk = (by) => by && by._city && by._city.d && !T.some(t => !by[t.id] || !by[t.id].d);
+// 1) clima del robot (mismo sitio, rápido y disponible sin conexión desde la caché)
+async function wxFromServer() {
+  const js = await getJson('data/weather.json', 8000);
+  const age = Date.now() - js.at;
+  if (js.date !== today() || age > WX_SRV_MAX || age < -10 * 60e3 || !wxOk(js.by)) throw new Error('clima del servidor vencido');
+  return { at: Math.min(js.at, Date.now()), date: js.date, days: js.days, by: js.by, aq: js.aq || null, src: 'robot' };
+}
+// 2) directo a Open-Meteo desde el teléfono
+async function wxFromApi() {
   const locs = [{ id: '_city', p: CITY, e: CITY[2] }, ...T.map(t => ({ id: t.id, p: t.top, e: t.summit || t.maxEle }))];
   const daily = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_gusts_10m_max,wind_speed_10m_max,uv_index_max,sunrise,sunset';
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + locs.map(l => l.p[0].toFixed(4)).join(',') + '&longitude=' + locs.map(l => l.p[1].toFixed(4)).join(',') +
     '&elevation=' + locs.map(l => Math.round(l.e)).join(',') + '&daily=' + daily + '&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code&timezone=America%2FSantiago&forecast_days=7';
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CITY[0]}&longitude=${CITY[1]}&hourly=pm2_5&timezone=America%2FSantiago&forecast_days=5`;
+  const [js, aq] = await Promise.all([getJson(url, 20000), getJson(aqUrl, 12000).catch(() => null)]);
+  const arr = Array.isArray(js) ? js : [js], by = {};
+  arr.forEach((r, i) => { if (locs[i]) by[locs[i].id] = { d: r.daily, c: r.current }; });
+  let aqd = null;
+  if (aq && aq.hourly) {
+    const m = {};
+    aq.hourly.time.forEach((x, i) => { const v = aq.hourly.pm2_5[i]; if (v != null) (m[x.slice(0, 10)] = m[x.slice(0, 10)] || []).push(v); });
+    aqd = Object.fromEntries(Object.entries(m).filter(([, v]) => v.length >= 12).map(([d, v]) => [d, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]));
+  }
+  if (!wxOk(by)) throw new Error('pronóstico incompleto');
+  return { at: Date.now(), date: today(), days: by._city.d.time, by, aq: aqd || (WXB && WXB.aq) || null, src: 'app' };
+}
+// force = botón "Actualizar ahora": va directo a Open-Meteo
+function loadWx(force) {
+  if (!force && wxFresh()) return Promise.resolve(WXB);
+  if (!force && Date.now() - wxFailAt < WX_RETRY) return Promise.reject(new Error('reintento pendiente'));
+  if (loadWx.p) return loadWx.p;
   loadWx.p = (async () => {
-    const [js, aq] = await Promise.all([getJson(url, 20000), getJson(aqUrl, 12000).catch(() => null)]);
-    const arr = Array.isArray(js) ? js : [js], by = {};
-    arr.forEach((r, i) => { if (locs[i]) by[locs[i].id] = { d: r.daily, c: r.current }; });
-    let aqd = null;
-    if (aq && aq.hourly) {
-      const m = {};
-      aq.hourly.time.forEach((x, i) => { const v = aq.hourly.pm2_5[i]; if (v != null) (m[x.slice(0, 10)] = m[x.slice(0, 10)] || []).push(v); });
-      aqd = Object.fromEntries(Object.entries(m).filter(([, v]) => v.length >= 12).map(([d, v]) => [d, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]));
-    }
-    if (!by._city || !by._city.d || T.some(t => !by[t.id])) throw new Error('pronóstico incompleto');
-    WXB = { at: Date.now(), date: today(), days: by._city.d.time, by, aq: aqd || (WXB && WXB.aq) || null };
-    wxFailAt = 0;
+    let w = null;
+    if (!force) { try { w = await wxFromServer(); } catch (e) { w = null; } }
+    // si el robot trae algo más viejo que lo que ya tenemos, se pide directo
+    if (!w || (WXB && WXB.date === w.date && w.at < WXB.at)) w = await wxFromApi();
+    w.got = Date.now();
+    WXB = w; wxFailAt = 0;
     try { localStorage.setItem(WXKEY, JSON.stringify(WXB)); } catch (e) { /* sin espacio */ }
     return WXB;
   })().catch(e => { wxFailAt = Date.now(); throw e; }).finally(() => { loadWx.p = null; });
   return loadWx.p;
-}
-const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60e3); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : 'hace más de un día'; };
+}const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60e3); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : 'hace más de un día'; };
 // Índices de los días de pronóstico desde hoy (si el pronóstico guardado es de ayer, se corre).
 const wxDays = () => { if (!WXB) return []; const k = WXB.days.indexOf(today()); return k < 0 ? [] : WXB.days.slice(k).map((d, j) => ({ d, i: k + j })); };
 const dayName = (d, j, short) => j === 0 ? 'Hoy' : j === 1 && !short ? 'Mañana' : new Date(d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric' });
@@ -1143,5 +1167,23 @@ addEventListener('focus', wxTick);
 addEventListener('pageshow', wxTick);
 addEventListener('online', () => { wxFailAt = 0; wxTick(); });
 setInterval(wxTick, 60e3);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Versiones nuevas: cada publicación cambia sw.js, el teléfono lo detecta al abrir o volver a
+// la app (y cada 30 min) y se recarga solo con la versión nueva. Nunca durante una navegación
+// GPS ni con una ventana abierta: en ese caso espera a que cambies de pantalla.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  let ctl = navigator.serviceWorker.controller, reloading = false, pending = false;
+  const doReload = () => { if (reloading) return; reloading = true; location.reload(); };
+  const safe = () => view !== 'nav' && $('#sheet').hidden;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', check);
+    addEventListener('online', check);
+    setInterval(check, 30 * 60e3);
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!ctl) { ctl = navigator.serviceWorker.controller; return; } // primera instalación: nada que recargar
+    if (safe()) doReload(); else { pending = true; toast('Hay una versión nueva de RutaStgo: se aplicará al terminar'); }
+  });
+  addEventListener('hashchange', () => { if (pending && safe()) doReload(); });
+}
 })();

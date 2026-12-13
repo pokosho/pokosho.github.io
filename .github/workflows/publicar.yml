@@ -1,0 +1,49 @@
+# RutaStgo · publica la app en GitHub Pages y renueva el clima cada 30 minutos.
+# Corre en los servidores de GitHub: no necesita tu computador encendido.
+name: Publicar RutaStgo y actualizar el clima
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # cada 30 minutos (a los :07 y :37, para evitar la congestión de la hora en punto)
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Descargar el clima de 7 días (Open-Meteo)
+        run: python3 .github/scripts/weather.py
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+
+      - name: Marcar la versión de la app (para que los teléfonos se actualicen solos)
+        run: sed -i "s/rs-app-v[0-9a-z]*/rs-app-${GITHUB_SHA::8}/" sw.js
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+          include-hidden-files: true
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

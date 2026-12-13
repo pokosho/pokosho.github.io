@@ -1,5 +1,5 @@
 /* RutaStgo service worker: app sin conexión + caché de mapas */
-const APP = 'rs-app-v3';
+const APP = 'rs-app-v5';
 const TILES = 'rs-tiles-v1';
 const IMG = 'rs-img-v1';
 const MAX_IMG = 300;
