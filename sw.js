@@ -1,5 +1,5 @@
 /* RutaStgo service worker: app sin conexión + caché de mapas */
-const APP = 'rs-app-v5';
+const APP = 'rs-app-v6';
 const TILES = 'rs-tiles-v1';
 const IMG = 'rs-img-v1';
 const MAX_IMG = 300;
@@ -48,7 +48,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Fotos (Wikimedia Commons): caché primero, con límite de tamaño
-  if (url.hostname === 'upload.wikimedia.org') {
+  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org') {
     e.respondWith((async () => {
       const c = await caches.open(IMG);
       const hit = await c.match(req, { ignoreVary: true });

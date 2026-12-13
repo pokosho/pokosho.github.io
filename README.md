@@ -5,7 +5,7 @@ cerros, senderos, running, bici de ruta, MTB y gravel.
 
 **Abrir la app:** https://pokosho.github.io/
 
-- 46 rutas con mapa topográfico, trazado, perfil de elevación, distancia, desnivel, tiempo y dificultad.
+- 62 rutas con mapa topográfico, trazado, perfil de elevación, distancia, desnivel, tiempo y dificultad.
 - Alertas de clima a 7 días por ruta (lluvia, nieve, tormentas, viento, calor, frío y calidad del aire).
 - Noticias: corridas, cicletadas y carreras de trail abiertas a todo público.
 - Navegación GPS, grabación de recorridos, exportación GPX y mapas sin conexión.

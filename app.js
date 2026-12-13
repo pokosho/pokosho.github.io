@@ -22,7 +22,7 @@ const DIFF = [null,
   { n: 'Moderado', v: '--d2', hex: '#2f6fde' },
   { n: 'Difícil', v: '--d3', hex: '#e8710a' },
   { n: 'Experto', v: '--d4', hex: '#22262b' }];
-const KIND = { cerro: 'Cerro', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
+const KIND = { cerro: 'Cerro', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
 const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
 const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosque: 'Bosque', transporte: 'Transporte público',
@@ -152,7 +152,7 @@ const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
 // "got" = cuándo lo recibió este teléfono; "at" = cuándo se descargó el pronóstico.
 // Una hora "en el futuro" (por ejemplo, si cambió el reloj del teléfono) cuenta como vencida.
 const wxFresh = () => {
-  if (!WXB || WXB.date !== today()) return false;
+  if (!WXB || WXB.date !== today() || !wxOk(WXB.by)) return false; // incluye rutas nuevas sin clima
   const got = Date.now() - (WXB.got || WXB.at), age = Date.now() - WXB.at;
   return got >= 0 && got < WX_MAX_AGE && age < WX_MAX_AGE + WX_SRV_MAX;
 };
