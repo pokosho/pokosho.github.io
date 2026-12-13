@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RutaStgo</title>
+<meta name="description" content="Outdoor en Santiago: cerros, senderos, running, bici y MTB con mapa topográfico, perfil de elevación, dificultad, alertas de clima a 7 días, eventos deportivos, navegación GPS y mapas offline. Gratis y sin suscripción.">
+<meta name="theme-color" content="#d6336c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RutaStgo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="#/" aria-label="RutaStgo, inicio">
+      <img src="icons/favicon-32.png" alt="" width="28" height="28">
+      <span>RutaStgo</span>
+    </a>
+    <nav class="topnav" aria-label="Secciones">
+      <a href="#/" data-tab="explorar">Explorar</a>
+      <a href="#/mapa" data-tab="mapa">Mapa</a>
+      <a href="#/noticias" data-tab="noticias">Noticias</a>
+      <a href="#/guardados" data-tab="guardados">Guardados</a>
+      <a href="#/actividad" data-tab="actividad">Actividad</a>
+      <a href="#/acerca" data-tab="acerca">Acerca</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section id="panel" class="panel" aria-live="polite"></section>
+    <section id="mapwrap" class="mapwrap">
+      <div id="map" class="map" role="application" aria-label="Mapa"></div>
+      <div class="mapctl">
+        <button class="mbtn" id="btnLayers" title="Capas" aria-label="Cambiar capa de mapa"></button>
+        <button class="mbtn" id="btnLocate" title="Mi ubicación" aria-label="Mostrar mi ubicación"></button>
+      </div>
+      <div id="layerMenu" class="layermenu" hidden></div>
+      <div id="mapCard" class="mapcard" hidden></div>
+      <div id="hud" class="hud" hidden></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <a href="#/" data-tab="explorar"><i data-i="search"></i><span>Explorar</span></a>
+    <a href="#/mapa" data-tab="mapa"><i data-i="map"></i><span>Mapa</span></a>
+    <a href="#/noticias" data-tab="noticias"><i data-i="news"></i><span>Noticias</span></a>
+    <a href="#/guardados" data-tab="guardados"><i data-i="heart"></i><span>Guardados</span></a>
+    <a href="#/actividad" data-tab="actividad"><i data-i="user"></i><span>Actividad</span></a>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+</div>
+<noscript>RutaStgo necesita JavaScript.</noscript>
+<script src="vendor/leaflet.js"></script>
+<script src="data/trails.js"></script>
+<script src="data/events.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

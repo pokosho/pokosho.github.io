@@ -1,0 +1,24 @@
+# RutaStgo — Outdoor en Santiago
+
+App web instalable (PWA), gratis y sin suscripción, para salir al aire libre en Santiago de Chile:
+cerros, senderos, running, bici de ruta, MTB y gravel.
+
+**Abrir la app:** https://pokosho.github.io/
+
+- 46 rutas con mapa topográfico, trazado, perfil de elevación, distancia, desnivel, tiempo y dificultad.
+- Alertas de clima a 7 días por ruta (lluvia, nieve, tormentas, viento, calor, frío y calidad del aire).
+- Noticias: corridas, cicletadas y carreras de trail abiertas a todo público.
+- Navegación GPS, grabación de recorridos, exportación GPX y mapas sin conexión.
+
+En iPhone: abre el enlace en Safari → Compartir → Agregar a pantalla de inicio.
+En Android o PC (Chrome/Edge): menú → Instalar app.
+
+## Datos y licencias
+
+- Trazados: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), calculados con BRouter.
+- Clima y calidad del aire: [Open-Meteo](https://open-meteo.com).
+- Fotos: [Wikimedia Commons](https://commons.wikimedia.org), con autor y licencia en cada foto.
+- Mapas: OpenTopoMap, OpenStreetMap y Esri.
+- Eventos: sitios de los organizadores; cada evento enlaza a su fuente.
+
+[Política de privacidad](https://pokosho.github.io/privacidad.html)
