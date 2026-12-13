@@ -24,7 +24,8 @@ const DIFF = [null,
   { n: 'Experto', v: '--d4', hex: '#22262b' }];
 const KIND = { cerro: 'Cerro', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
-const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
+const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
+const isSendero = t => t.act === 'trek' && t.kind !== 'cerro' && t.kind !== 'mirador';
 const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosque: 'Bosque', transporte: 'Transporte público',
   agua: 'Agua en ruta', nieve: 'Nieve en invierno', 'niños': 'Apto niños', historia: 'Historia', 'alta-montaña': 'Alta montaña',
   'multi-día': 'Varios días', glaciar: 'Glaciar', cascada: 'Cascada', laguna: 'Laguna', plano: 'Plano', sombra: 'Sombra',
@@ -318,7 +319,7 @@ function card(t, extra = '') {
 
 /* ================= filtros ================= */
 const F = { q: '', act: 'all', diff: new Set(), len: '', gain: '', dur: '', zone: '', tags: new Set(), sort: 'rec', ok: false };
-const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? t.act === 'trek' && t.kind !== 'cerro' : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
+const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? isSendero(t) : F.act === 'mirador' ? t.kind === 'mirador' : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
 const RANGES = {
   len: { '': 'Cualquiera', a: '< 5 km', b: '5–10 km', c: '10–20 km', d: '> 20 km' },
   gain: { '': 'Cualquiera', a: '< 500 m', b: '500–1.000 m', c: '1.000–2.000 m', d: '> 2.000 m' },
@@ -378,7 +379,7 @@ function ensureMap() {
   sel = L.layerGroup().addTo(map);
   return map;
 }
-const markerIcon = t => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:${DIFF[t.diff].hex}"><span>${t.act !== 'trek' ? ic(ACT[t.act].i) : t.kind === 'cerro' ? '▲' : '●'}</span></div>` });
+const markerIcon = t => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:${DIFF[t.diff].hex}"><span>${t.act !== 'trek' ? ic(ACT[t.act].i) : t.kind === 'cerro' ? '▲' : t.kind === 'mirador' ? '◆' : '●'}</span></div>` });
 function drawOverview(list, fit) {
   ensureMap(); ov.clearLayers(); sel.clearLayers();
   list.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 3, opacity: .55 }).on('click', () => pick(t.id)).addTo(ov));
@@ -510,7 +511,7 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <div class="hero">${RIDGE}<h1>Outdoor en Santiago</h1><p>${CERROS.length} cerros, ${T.filter(t => t.act === 'trek' && t.kind !== 'cerro').length} senderos, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
+  <div class="hero">${RIDGE}<h1>Outdoor en Santiago</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
   ${installHint()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago · 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="Buscar cerro, parque, ruta o comuna" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
@@ -834,7 +835,7 @@ function vActivity() {
 }
 function vAbout() {
   panel.innerHTML = `<h1>Acerca de RutaStgo</h1>
-  <p>App gratuita y sin suscripción para salir al aire libre en Santiago: cerros, senderos, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
+  <p>App gratuita y sin suscripción para salir al aire libre en Santiago: cerros, senderos, miradores, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Instalar</h2>
   <div class="box"><ul class="bul">
     <li><b>iPhone:</b> abre la app en Safari → botón <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>.</li>
