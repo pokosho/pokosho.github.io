@@ -5,8 +5,8 @@ cerros, senderos, running, bici de ruta, MTB y gravel.
 
 **Abrir la app:** https://pokosho.github.io/
 
-- 126 rutas en las 16 regiones de Chile (cerros, senderos, miradores, running y bici), con filtro por región y «Cerca de mí» (40 km), con mapa topográfico, trazado, perfil de elevación, distancia, desnivel, tiempo y dificultad.
-- 44 parques (nacionales, reservas, santuarios, parques naturales y parques de la ciudad), cada uno con lo que hay dentro, entrada, horario, acceso, fotos y sus rutas.
+- 243 rutas en las 16 regiones de Chile, al menos 10 por región (cerros, senderos, miradores, running y bici), con filtro por región y «Cerca de mí» (40 km), con mapa topográfico, trazado, perfil de elevación, distancia, desnivel, tiempo y dificultad.
+- 46 parques (nacionales, reservas, santuarios, parques naturales y parques de la ciudad), cada uno con lo que hay dentro, entrada, horario, acceso, fotos y sus rutas.
 - Alertas de clima a 7 días por ruta (lluvia, nieve, tormentas, viento, calor, frío y calidad del aire).
 - Noticias: corridas, cicletadas y carreras de trail abiertas a todo público.
 - Navegación GPS, grabación de recorridos, exportación GPX y mapas sin conexión.

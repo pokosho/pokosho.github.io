@@ -149,13 +149,13 @@ function nearest(t, p) {
 
 /* ================= clima 7 días y alertas (Open-Meteo) ================= */
 // El clima viene de dos fuentes:
-//  1) data/weather.json, que un robot de GitHub Actions renueva cada 30 minutos en el servidor,
-//     aunque nadie tenga la app abierta (ver .github/workflows/publicar.yml);
-//  2) si ese archivo tiene más de 45 minutos o no está, la app lo pide directo a Open-Meteo.
+//  1) data/weather.json, que un robot de GitHub Actions renueva en el servidor (tiempo actual cada
+//     30-60 min según la cuota, pronóstico cada 3 h) aunque nadie tenga la app abierta;
+//  2) si ese archivo tiene más de 75 minutos o no está, la app lo pide directo a Open-Meteo.
 // En el dispositivo se guarda la última copia y se vuelve a revisar cada 30 minutos, al cambiar
 // el día, al volver a la app y al recuperar la conexión. Si falla, reintenta a los 2 minutos.
 const WXKEY = 'rutastgo:wx2', CITY = [-33.4378, -70.6504, 570];
-const WX_MAX_AGE = 30 * 60e3, WX_SRV_MAX = 45 * 60e3, WX_RETRY = 2 * 60e3, WX_OLD = 3 * 3600e3;
+const WX_MAX_AGE = 30 * 60e3, WX_SRV_MAX = 75 * 60e3, WX_RETRY = 2 * 60e3, WX_OLD = 3 * 3600e3;
 let WXB = null, wxFailAt = 0;
 try { WXB = JSON.parse(localStorage.getItem(WXKEY) || 'null'); } catch (e) { WXB = null; }
 const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

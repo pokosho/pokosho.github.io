@@ -2,7 +2,7 @@
 
 Lo ejecuta GitHub Actions cada 30 minutos (ver .github/workflows/publicar.yml), así el clima
 se mantiene al día aunque nadie tenga la app abierta. La app usa este archivo si tiene menos
-de 45 minutos; si no, pide el pronóstico directo a Open-Meteo desde el teléfono.
+de 75 minutos; si no, pide el pronóstico directo a Open-Meteo desde el teléfono.
 
 Mismo formato que guarda la app en el dispositivo:
   {"v": 1, "at": ms, "date": "AAAA-MM-DD", "days": [...], "by": {id: {"d": daily, "c": current}}, "aq": {fecha: pm25}}
@@ -20,6 +20,8 @@ CITY = (-33.4378, -70.6504, 570)
 DAILY = ("weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_sum,"
          "snowfall_sum,precipitation_probability_max,wind_gusts_10m_max,wind_speed_10m_max,uv_index_max,sunrise,sunset")
 CURRENT = "temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code"
+BUDGET = 9000      # consultas diarias que se permite el robot (Open-Meteo gratis: 10.000/día)
+FULL_EVERY_H = 3   # cada cuántas horas se baja el pronóstico de 7 días
 UA = {"User-Agent": "RutaStgo-weather/1.0 (+https://github.com)"}
 
 
@@ -59,9 +61,15 @@ def main(full=False):
     for l in locs:
         uniq.setdefault(cell(l), l)  # el primero (la ciudad) queda primero
     uniq = list(uniq.values())
-    # Cuota: el pronóstico de 7 días se baja una vez por hora (pasada de :07); en la de :37 solo se
-    # renueva el tiempo actual y se reutiliza el pronóstico publicado, si es de hoy y tiene todas las rutas
-    prev = None if full or datetime.now(timezone.utc).minute < 30 else previous()
+    # Cuota: el pronóstico de 7 días (pesa ~1,7 por sus 17 variables) se baja cada FULL_EVERY_H horas;
+    # en las otras pasadas solo se renueva el tiempo actual (pesa 1). Con muchos lugares, el tiempo
+    # actual se renueva cada step pasadas de 30 min (1 = cada 30 min, 2 = cada hora) para no pasarse.
+    slot = datetime.now(timezone.utc).hour * 2 + datetime.now(timezone.utc).minute // 30  # 0..47
+    full_runs = 24 // FULL_EVERY_H
+    step = next((s for s in (1, 2, 3, 6) if len(uniq) * (full_runs * 1.7 + 48 / s - full_runs) <= BUDGET), 6)
+    if not full and slot % step:
+        return keep_previous(f"pasada sin consulta para cuidar la cuota ({len(uniq)} lugares: el tiempo actual se renueva cada {step * 30} min)")
+    prev = None if full or slot % (2 * FULL_EVERY_H) == 0 else previous()
     light = bool(prev and all(l[0] in (prev.get("by") or {}) for l in locs))
     url = ("https://api.open-meteo.com/v1/forecast?latitude=" + ",".join(f"{l[1]:.4f}" for l in uniq)
            + "&longitude=" + ",".join(f"{l[2]:.4f}" for l in uniq)

@@ -1,4 +1,4 @@
-# RutaStgo · publica la app en GitHub Pages y renueva el clima cada 30 minutos.
+# RutaStgo · publica la app en GitHub Pages y renueva el clima (cada 30-60 min, según la cuota de Open-Meteo).
 # Corre en los servidores de GitHub: no necesita tu computador encendido.
 name: Publicar RutaStgo y actualizar el clima
 
