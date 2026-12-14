@@ -79,9 +79,9 @@ ul.bul li{margin:4px 0}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .hero:hover img{transform:scale(1.03)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,22,36,0) 25%,rgba(9,22,36,.82) 100%)}
-.hero .hprof{position:absolute;left:0;bottom:0;width:100%;height:26%;z-index:1}
-.hero .hprof polygon{fill:#fff;opacity:.2}
-.hero .hprof polyline{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.9}
+.hprof{position:absolute;left:0;bottom:0;width:100%;height:26%;z-index:1}
+.hprof polygon{fill:#fff;opacity:.2}
+.hprof polyline{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.9}
 .hero .hb{position:absolute;left:18px;right:18px;bottom:calc(26% + 6px);z-index:2}
 .hero .hk{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;background:var(--brand);color:#fff;border-radius:999px;padding:3px 11px 3px 8px}
 .hero .hk svg.i{width:14px;height:14px;fill:currentColor}
@@ -123,6 +123,38 @@ ul.bul li{margin:4px 0}
 .empty{padding:28px 10px;text-align:center;color:var(--muted)}
 
 /* ---------- detail ---------- */
+/* ficha de ruta y de parque: portada con foto, perfil y título */
+.dcover{position:relative;height:340px;margin:-16px -16px 0;overflow:hidden;background:var(--c);color:#fff;isolation:isolate}
+.dcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dcover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,22,36,.4) 0,rgba(9,22,36,0) 24%,rgba(9,22,36,0) 40%,rgba(9,22,36,.86) 100%)}
+.dcover .hprof{height:22%}
+.dcover .hb{position:absolute;left:16px;right:16px;bottom:calc(22% + 4px);z-index:2}
+.dcover h1{color:#fff;font-size:34px;margin:8px 0 2px;text-wrap:balance}
+.dcover .sub{color:rgba(255,255,255,.88);font-size:15px;font-weight:600}
+.dcover .badges{margin:0}
+.dcover .pill{background:rgba(255,255,255,.94);color:#10243a}
+.dback{position:absolute;top:12px;left:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#10243a;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.dcred{font-size:11.5px;margin:6px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcred a{color:var(--muted)}
+.dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.dstats div{background:color-mix(in srgb,var(--c) 12%,var(--card));border-radius:18px;padding:12px 12px 10px}
+.dstats svg.i{color:var(--c);width:22px;height:22px}
+.dstats b{display:block;font-size:22px;line-height:1.15;font-weight:850;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:6px}
+.dstats small{color:var(--muted);font-size:12.5px;font-weight:600}
+.dmore{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;color:var(--muted);margin:0 2px 14px}
+.dmore>span{display:inline-flex;align-items:center;gap:6px}
+.dmore>span>svg.i{width:17px;height:17px;color:var(--c)}
+.dmore b{color:var(--ink)}
+.dgo{width:100%;height:56px;font-size:17px;border-radius:16px;box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 32%,transparent)}
+.dpage .actions{margin:10px 0 4px}
+.dgorow{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;margin:14px 0}
+.dshare{height:56px;padding:0;border:0;border-radius:16px;background:var(--card);box-shadow:var(--shadow);color:var(--c)}
+.dpage .act{border:0;background:var(--card);box-shadow:var(--shadow)}
+.dpage .act svg.i{color:var(--c)}
+.dpage .act.on svg.i{color:var(--brand)}
+.sh{display:flex;align-items:center;gap:10px}
+.sh svg.i{width:32px;height:32px;padding:7px;border-radius:11px;background:color-mix(in srgb,var(--c,var(--brand)) 14%,var(--card));color:var(--c,var(--brand))}
+@media (min-width:960px){.dcover{margin:-20px -20px 0}}
 .back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font-weight:600;padding:6px 0;margin-bottom:4px}
 .dhead .sub{color:var(--muted);font-size:15px;margin-bottom:10px}
 .mini{height:240px;border-radius:var(--r);overflow:hidden;margin:12px 0;border:1px solid var(--line);position:relative;background:var(--soft)}

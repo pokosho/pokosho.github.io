@@ -436,7 +436,7 @@ function ensureMap() {
 const markerIcon = t => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:${DIFF[t.diff].hex}"><span>${t.act !== 'trek' ? ic(ACT[t.act].i) : t.kind === 'cerro' ? '▲' : t.kind === 'mirador' ? '◆' : '●'}</span></div>` });
 function drawOverview(list, fit) {
   ensureMap(); ov.clearLayers(); sel.clearLayers();
-  list.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 3, opacity: .55 }).on('click', () => pick(t.id)).addTo(ov));
+  list.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 3, opacity: .55 }).on('click', () => pick(t.id)).addTo(ov));
   const G = new Map();
   list.forEach(t => { const k = t.start[0].toFixed(3) + ',' + t.start[1].toFixed(3); if (!G.has(k)) G.set(k, []); G.get(k).push(t); });
   for (const g of G.values()) {
@@ -461,7 +461,7 @@ function drawOverview(list, fit) {
 function drawTrail(m, t, layer) {
   const ll = t.pts.map(p => [p[0], p[1]]);
   L.polyline(ll, { color: '#fff', weight: 9, opacity: .95 }).addTo(layer);
-  L.polyline(ll, { color: '#d6336c', weight: 5 }).addTo(layer);
+  L.polyline(ll, { color: '#d6245f', weight: 5 }).addTo(layer);
   L.marker(t.start, { icon: L.divIcon({ className: '', iconSize: [18, 18], html: `<div class="pin" style="background:#1f9d55"></div>` }), title: 'Inicio' }).bindTooltip('Inicio', { className: 'tt' }).addTo(layer);
   const end = t.type === 'loop' ? t.top : t.pts[t.pts.length - 1];
   const endLbl = isMtn(t) ? 'Cumbre' : t.type === 'loop' ? 'Punto más alto' : 'Destino';
@@ -474,14 +474,14 @@ function pick(id) {
   const t = byId[id];
   if (view === 'mapa' && !isDesk()) {
     const mc = $('#mapCard'); mc.innerHTML = card(t); mc.hidden = false; fillIcons(mc);
-    sel.clearLayers(); L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 6 }).addTo(sel);
+    sel.clearLayers(); L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 6 }).addTo(sel);
     return;
   }
   if (view === 'explorar' || view === 'mapa' || view === 'guardados') {
     document.querySelectorAll('.card.sel').forEach(e => e.classList.remove('sel'));
     const c = document.querySelector(`.panel .card[data-id="${id}"]`);
     if (c) { c.classList.add('sel'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-    sel.clearLayers(); L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 6 }).addTo(sel);
+    sel.clearLayers(); L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 6 }).addTo(sel);
     if (!c) location.hash = '#/ruta/' + id;
   } else location.hash = '#/ruta/' + id;
 }
@@ -490,7 +490,7 @@ function pickGroup(g) {
   mc.innerHTML = `<div class="mcl"><div class="mch"><b>${g.length} rutas desde ${esc(g[0].trailhead.split(',')[0].split('(')[0].trim())}</b><button class="fav" style="position:static" data-act="mcclose" aria-label="Cerrar">${ic('x')}</button></div>${g.map(t => card(t)).join('')}</div>`;
   mc.hidden = false; fillIcons(mc);
   sel.clearLayers();
-  g.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 6 }).addTo(sel));
+  g.forEach(t => L.polyline(t.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 6 }).addTo(sel));
 }
 const parkIcon = () => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:${PKC}"><span>${ic('leaf')}</span></div>` });
 const parkLines = (p, layer, style) => p.rts.forEach(t => L.polyline(t.pts.map(q => [q[0], q[1]]), style).addTo(layer));
@@ -528,7 +528,7 @@ function setHover(t, s) {
   maps.forEach(m => {
     if (s == null) { if (m._hv) { m.removeLayer(m._hv); m._hv = null; } return; }
     const p = pointAt(t, s);
-    if (!m._hv) m._hv = L.circleMarker([p[0], p[1]], { radius: 7, color: '#fff', weight: 3, fillColor: '#d6336c', fillOpacity: 1 }).addTo(m);
+    if (!m._hv) m._hv = L.circleMarker([p[0], p[1]], { radius: 7, color: '#fff', weight: 3, fillColor: '#d6245f', fillOpacity: 1 }).addTo(m);
     else m._hv.setLatLng([p[0], p[1]]);
   });
 }
@@ -584,14 +584,28 @@ function installHint() {
   if (!ios || S.hideHint) return '';
   return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1"><b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
 }
+// perfil de elevación real como línea blanca sobre una foto (Ruta del día y portada de la ficha)
+const profSvg = pr => {
+  const mn = Math.min(...pr), mx = Math.max(...pr);
+  const l = pr.map((e, i) => `${(i / (pr.length - 1) * 100).toFixed(1)},${(39 - (e - mn) / ((mx - mn) || 1) * 34).toFixed(1)}`).join(' ');
+  return `<svg class="hprof" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${l} 100,40"/><polyline points="${l}"/></svg>`;
+};
+// color de la categoría de una ruta (el mismo de los mosaicos de la portada)
+const catOf = t => t.act !== 'trek' ? (t.act === 'gravel' ? 'mtb' : t.act) : t.kind === 'cerro' ? 'cerro' : t.kind === 'mirador' ? 'mirador' : 'sendero';
+const sh = (i, txt) => `<h2 class="sh">${ic(i)}<span>${txt}</span></h2>`;
+function cover(photos, name, top, prof) {
+  const ph = photos[0];
+  return `<div class="dcover">${ph ? `<img src="${esc(ph.u)}" alt="${esc(name)}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${prof ? profSvg(prof) : ''}
+  <button class="dback" data-act="back" aria-label="Volver">${ic('back')}</button>
+  <div class="hb">${top}</div></div>
+  ${ph ? `<p class="dcred"><a href="${esc(ph.p)}" target="_blank" rel="noopener">Foto: ${esc(ph.a)}, ${esc(ph.l)}</a></p>` : ''}`;
+}
 // Ruta del día: un clásico con foto, distinto cada día, con su perfil de elevación real dibujado encima
 function heroDay() {
   const pool = T.filter(t => t.classic && t.photos.length), t = pool[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % pool.length];
   if (!t) return '';
-  const pr = t.prof, mn = Math.min(...pr), mx = Math.max(...pr);
-  const line = pr.map((e, i) => `${(i / (pr.length - 1) * 100).toFixed(1)},${(39 - (e - mn) / ((mx - mn) || 1) * 34).toFixed(1)}`).join(' ');
   return `<a class="hero" href="#/ruta/${t.id}"><img src="${esc(t.photos[0].u)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
-  <svg class="hprof" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${line} 100,40"/><polyline points="${line}"/></svg>
+  ${profSvg(t.prof)}
   <div class="hb"><span class="hk">${ic('star')}Ruta del día</span><h2>${esc(t.name)}</h2>
   <div class="hs"><span>${ic('route')}${fKm(t.km)}</span><span>${ic('trend')}${fM(t.gain)}</span><span>${ic('clock')}${durOf(t)}</span><span class="hd" style="--c:${DIFF[t.diff].hex}">${DIFF[t.diff].n}</span></div></div></a>`;
 }
@@ -640,7 +654,7 @@ function vMapa() {
 }
 
 const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
-const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 1}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
+const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 2}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
 const goBtns = c => `<div class="btnrow" style="margin-top:12px">
     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}">${ic('sign')}Google Maps</a>
     <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${c[0]},${c[1]}">${ic('sign')}Apple Maps</a>
@@ -650,61 +664,56 @@ function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
   const off = S.offline[t.id], pk = PARK_OF[t.id];
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${t.name} ${t.comuna} Chile`);
-  panel.innerHTML = `
-  <button class="back" data-act="back">${ic('back')}Volver</button>
-  ${galHTML(t.photos, t.name)}
-  <div class="dhead">
-    <div class="badges">${diffPill(t)}${t.classic ? '<span class="tagc">Clásico</span>' : ''}<span class="tagc">${KIND[t.kind]}</span>${isDone(t.id) ? `<span class="tagc">${ic('check')} Completado</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>
+  panel.innerHTML = `<div class="dpage" style="--c:${ACTC[catOf(t)][1]}">
+  ${cover(t.photos, t.name, `<div class="badges">${diffPill(t)}<span class="tagc">${KIND[t.kind]}</span>${t.classic ? '<span class="tagc">Clásico</span>' : ''}${isDone(t.id) ? `<span class="tagc">${ic('check')} Completado</span>` : ''}</div>
     <h1>${esc(t.name)}</h1>
-    <div class="sub">${esc(t.sub ? t.sub + ' · ' : '')}${pk ? `<a href="#/parque/${pk.id}">${esc(t.park)}</a>` : esc(t.park)} · ${esc(t.comuna)}${r ? ' · ' + stars(r) : ''}</div>
+    <div class="sub">${esc(t.sub ? t.sub + ', ' : '')}${esc(t.comuna)}</div>`, t.prof)}
+  <div class="dstats">
+    <div>${ic('route')}<b>${fKm(t.km)}</b><small>${t.type === 'loop' ? 'circuito' : 'ida y vuelta'}</small></div>
+    <div>${ic('trend')}<b>${fM(t.gain)}</b><small>de subida</small></div>
+    <div>${ic('clock')}<b>${durOf(t)}</b><small>estimado</small></div>
   </div>
-  <div class="mini" id="mini"></div>
+  <div class="dmore"><span>${ic('mtn')}${isMtn(t) ? 'Cumbre' : 'Punto más alto'} <b>${fM(t.summit || t.maxEle)}</b></span><span>${ic('flag')}Inicio <b>${fM(t.startEle)}</b></span>${pk ? `<span>${ic('tree')}<a href="#/parque/${pk.id}">${esc(t.park)}</a></span>` : ''}${r ? `<span>${stars(r)}</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>
+  <a class="btn primary dgo" href="#/nav/${t.id}">${ic('nav')}Navegar la ruta</a>
   <div class="actions">
-    <a class="act primary" href="#/nav/${t.id}">${ic('nav')}Navegar</a>
     <button class="act ${fav ? 'on' : ''}" data-fav="${t.id}">${ic('heart')}${fav ? 'Guardado' : 'Guardar'}</button>
     <button class="act ${off ? 'on' : ''}" data-act="offline">${ic('offline')}<span id="offTxt">${off ? 'Offline listo' : 'Mapa offline'}</span></button>
     <button class="act" data-act="gpx">${ic('download')}GPX</button>
+    <button class="act" data-act="share">${ic('share')}Compartir</button>
   </div>
-  <div class="grid6">
-    <div><b>${fKm(t.km)}</b><small>Distancia${t.type === 'out' ? ' (ida y vuelta)' : ''}</small></div>
-    <div><b>${fM(t.gain)}</b><small>Desnivel positivo</small></div>
-    <div><b>${durOf(t)}</b><small>Tiempo estimado</small></div>
-    <div><b>${fM(t.summit || t.maxEle)}</b><small>${isMtn(t) ? 'Altura cumbre' : 'Altura máxima'}</small></div>
-    <div><b>${fM(t.startEle)}</b><small>Altura de inicio</small></div>
-    <div><b>${t.type === 'loop' ? 'Circuito' : 'Ida y vuelta'}</b><small>Tipo de ruta</small></div>
-  </div>
-  <h2>Perfil de elevación</h2>
+  <div class="mini" id="mini"></div>
+  ${sh('trend', 'Perfil de elevación')}
   <div class="prof" id="prof"><span class="readout" id="ro">Toca o pasa el cursor</span><svg role="img" aria-label="Perfil de elevación de la ida"></svg></div>
   <p class="src" style="margin-top:6px">Perfil del tramo de ida (${fKm(t.oneKm)}). Tiempo con ritmo “${S.pace}”; cámbialo en Actividad.</p>
-  <h2>Descripción</h2>
+  ${sh('info', 'Cómo es')}
   <p>${esc(t.desc)}</p>
   ${t.tags.length ? `<div class="badges">${t.tags.map(g => `<span class="pill">${esc(TAGS[g] || g)}</span>`).join('')}</div>` : ''}
+  ${galHTML(t.photos.slice(1), t.name)}
   ${pk ? `<a class="box gbox pkbox" href="#/parque/${pk.id}">${ic('leaf')}<span><b>Está en ${esc(pk.name)}</b><br><span class="muted small">Mira qué más hay en el parque${pk.rts.length === 2 ? ' y su otra ruta' : pk.rts.length > 2 ? ` y sus otras ${pk.rts.length - 1} rutas` : ''}.</span></span>${ic('next')}</a>` : ''}
-  <h2>Clima y alertas · 7 días</h2>
+  ${sh('sun', 'Clima y alertas, 7 días')}
   <div id="wx" class="box small muted">Cargando pronóstico…</div>
-  <h2>Cómo llegar y acceso</h2>
+  ${sh('sign', 'Cómo llegar y acceso')}
   <div class="box"><dl class="kv">
     ${kv('Inicio', t.trailhead)}${kv('Administra', t.park)}${kv('Entrada', t.fee)}${kv('Horario', t.hours)}${kv('Mascotas', t.pets)}${kv('Transporte', t.transport)}
   </dl>
   ${goBtns(t.start)}
   <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
-  <h2>Cuándo ir</h2>
+  ${sh('cal', 'Cuándo ir')}
   <div class="box"><dl class="kv">${kv('Mejor época', t.season)}${kv('Agua', t.water)}</dl></div>
-  ${t.tips.length ? `<h2>Consejos</h2><div class="box"><ul class="bul">${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-  ${t.warn.length ? `<h2>Precauciones</h2><div class="box warnbox"><ul class="bul">${t.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-  <h2>Valoraciones y reseñas</h2>
+  ${t.tips.length ? `${sh('check', 'Consejos')}<div class="box"><ul class="bul">${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+  ${t.warn.length ? `${sh('alert', 'Precauciones')}<div class="box warnbox"><ul class="bul">${t.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+  ${sh('star', 'Valoraciones y reseñas')}
   <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
   <h3>Tus reseñas</h3>
   <div class="btnrow"><button class="btn primary" data-act="review">${ic('plus')}Escribir reseña</button>
-    <button class="btn" data-act="done">${ic('check')}${isDone(t.id) ? 'Completado (' + S.done[t.id].length + ')' : 'Marcar completado'}</button>
-    <button class="btn" data-act="share">${ic('share')}Compartir</button></div>
+    <button class="btn" data-act="done">${ic('check')}${isDone(t.id) ? 'Completado (' + S.done[t.id].length + ')' : 'Marcar completado'}</button></div>
   <div id="revs" style="margin-top:8px">${revs.length ? revs.slice().reverse().map(x => `<div class="review"><div>${stars(x.r)} <span class="muted small">${fDate(x.d)}</span></div>${x.c && x.c.length ? `<div class="badges" style="margin-top:6px">${x.c.map(c => `<span class="pill">${esc(c)}</span>`).join('')}</div>` : ''}${x.txt ? `<p style="margin:6px 0 0">${esc(x.txt)}</p>` : ''}</div>`).join('') : '<p class="muted small">Aún no escribes reseñas de esta ruta. Quedan guardadas solo en este dispositivo.</p>'}</div>
-  <h2>Fuentes</h2>
-  <p class="src">Trazado calculado sobre senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${t.osm ? ` (<a href="https://www.openstreetmap.org/relation/${t.osm}" target="_blank" rel="noopener">ruta OSM</a>)` : ''} con elevación SRTM. ${t.src.map(s => `Datos de referencia: <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> (CC BY-SA).`).join(' ')}${t.photos.length ? ` Fotos de ${phSrc(t.photos)} con licencias libres (autor y licencia en cada foto).` : ''} La ruta puede diferir del terreno: lleva siempre criterio, agua y abrigo.</p>`;
+  ${sh('ext', 'Fuentes')}
+  <p class="src">Trazado calculado sobre senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${t.osm ? ` (<a href="https://www.openstreetmap.org/relation/${t.osm}" target="_blank" rel="noopener">ruta OSM</a>)` : ''} con elevación SRTM. ${t.src.map(s => `Datos de referencia: <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> (CC BY-SA).`).join(' ')}${t.photos.length ? ` Fotos de ${phSrc(t.photos)} con licencias libres (autor y licencia en cada foto).` : ''} La ruta puede diferir del terreno: lleva siempre criterio, agua y abrigo.</p></div>`;
 
   if (isDesk()) {
     ensureMap(); ov.clearLayers(); sel.clearLayers();
-    T.forEach(o => { if (o !== t) L.polyline(o.pts.map(p => [p[0], p[1]]), { color: '#d6336c', weight: 2, opacity: .3 }).addTo(ov); });
+    T.forEach(o => { if (o !== t) L.polyline(o.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 2, opacity: .3 }).addTo(ov); });
     drawTrail(map, t, sel);
   } else {
     mini = makeMap('mini', { zoomControl: false });
@@ -718,40 +727,35 @@ function vTrail() {
 function vPark() {
   const p = curPk;
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${p.name} ${p.comuna.split(' · ')[0]} Chile`);
-  panel.innerHTML = `
-  <button class="back" data-act="back">${ic('back')}Volver</button>
-  ${galHTML(p.photos, p.name)}
-  <div class="dhead">
-    <div class="badges"><span class="tagc">${ic('leaf')} ${esc(p.type)}</span>${p.free ? '<span class="tagc">Gratis</span>' : ''}</div>
+  panel.innerHTML = `<div class="dpage" style="--c:${ACTC.parques[1]}">
+  ${cover(p.photos, p.name, `<div class="badges"><span class="tagc">${esc(p.type)}</span>${p.free ? '<span class="tagc">Gratis</span>' : ''}</div>
     <h1>${esc(p.name)}</h1>
-    <div class="sub">${esc(p.sub ? p.sub + ' · ' : '')}${esc(p.comuna)} · ${esc(p.zone)}</div>
-  </div>
+    <div class="sub">${esc(p.sub ? p.sub + ', ' : '')}${esc(p.comuna)}</div>`)}
+  <div class="dgorow"><a class="btn primary dgo" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}">${ic('sign')}Cómo llegar</a>
+  <button class="btn dshare" data-act="pkshare" aria-label="Compartir" title="Compartir">${ic('share')}</button></div>
   <div class="mini" id="mini"></div>
-  <div class="actions">
-    <a class="act primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.c[0]},${p.c[1]}">${ic('sign')}Cómo llegar</a>
-    <button class="act" data-act="pkshare">${ic('share')}Compartir</button>
-  </div>
   <p>${esc(p.desc)}</p>
+  ${galHTML(p.photos.slice(1), p.name)}
   ${p.note ? `<div class="box warnbox small">${esc(p.note)}</div>` : ''}
-  <h2>Qué hay dentro</h2>
+  ${sh('tree', 'Qué hay dentro')}
   <div class="box"><ul class="bul">${p.inside.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-  <h2>Rutas en este parque <span class="muted">(${p.rts.length})</span></h2>
+  ${sh('route', `Rutas en este parque (${p.rts.length})`)}
   <div class="list">${p.rts.map(t => card(t)).join('')}</div>
-  <h2>Entrada, horario y acceso</h2>
+  ${sh('ticket', 'Entrada, horario y acceso')}
   <div class="box"><dl class="kv">${kv('Entrada', p.fee)}${kv('Horario', p.hours)}${kv('Mascotas', p.pets)}${kv('Transporte', p.transport)}${kv('Administra', p.admin)}</dl>
   ${goBtns(p.c)}
   <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
-  <h2>Valoraciones</h2>
+  ${sh('star', 'Valoraciones')}
   <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
-  <h2>Fuentes</h2>
-  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p>`;
+  ${sh('ext', 'Fuentes')}
+  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p></div>`;
 
   const draw = (m, layer) => {
     const b = L.latLngBounds([p.c]);
     p.rts.forEach(t => {
       const ll = t.pts.map(q => [q[0], q[1]]);
       L.polyline(ll, { color: '#fff', weight: 8, opacity: .9 }).addTo(layer);
-      L.polyline(ll, { color: '#d6336c', weight: 4 }).bindTooltip(esc(t.name), { sticky: true, className: 'tt' }).on('click', () => { location.hash = '#/ruta/' + t.id; }).addTo(layer);
+      L.polyline(ll, { color: '#d6245f', weight: 4 }).bindTooltip(esc(t.name), { sticky: true, className: 'tt' }).on('click', () => { location.hash = '#/ruta/' + t.id; }).addTo(layer);
       b.extend(L.latLngBounds(ll));
     });
     L.marker(p.c, { icon: parkIcon(), title: p.name }).bindTooltip(esc(p.name), { direction: 'top', offset: [12, -30], className: 'tt' }).addTo(layer);
@@ -784,9 +788,9 @@ function profile(box, t) {
     const km = t.oneKm, kstep = km > 12 ? 4 : km > 6 ? 2 : km > 2.5 ? 1 : .5;
     for (let k = 0; k <= km + 1e-9; k += kstep) g += `<text x="${pl + (W - pl - pr) * k / km}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${nf(k, kstep < 1 ? 1 : 0)} km</text>`;
     const line = p.map((e, i) => `${X(i).toFixed(1)},${Y(e).toFixed(1)}`).join(' ');
-    svg.innerHTML = `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".45"/><stop offset="1" stop-color="var(--brand)" stop-opacity=".04"/></linearGradient></defs>${g}
-    <polygon points="${pl},${H - pb} ${line} ${W - pr},${H - pb}" fill="url(#pg)"/><polyline points="${line}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>
-    <line id="cl" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="cc" r="5" fill="var(--brand)" stroke="#fff" stroke-width="2" opacity="0"/>`;
+    svg.innerHTML = `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c,var(--brand))" stop-opacity=".45"/><stop offset="1" stop-color="var(--c,var(--brand))" stop-opacity=".04"/></linearGradient></defs>${g}
+    <polygon points="${pl},${H - pb} ${line} ${W - pr},${H - pb}" fill="url(#pg)"/><polyline points="${line}" fill="none" stroke="var(--c,var(--brand))" stroke-width="2.5" stroke-linejoin="round"/>
+    <line id="cl" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="cc" r="5" fill="var(--c,var(--brand))" stroke="#fff" stroke-width="2" opacity="0"/>`;
   }
   function move(ev) {
     const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * (W / r.width);
