@@ -47,8 +47,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Fotos (Wikimedia Commons): caché primero, con límite de tamaño
-  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org') {
+  // Fotos (Wikimedia Commons y Flickr): caché primero, con límite de tamaño
+  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org' || url.hostname === 'live.staticflickr.com') {
     e.respondWith((async () => {
       const c = await caches.open(IMG);
       const hit = await c.match(req, { ignoreVary: true });

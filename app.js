@@ -25,6 +25,8 @@ const DIFF = [null,
 const KIND = { cerro: 'Cerro', sendero: 'Sendero', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
 const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', parques: 'Parques', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
+// créditos de las fotos según de dónde vienen (Commons o Flickr)
+const phSrc = ph => [ph.some(x => !/flickr\.com/.test(x.p)) && '<a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>', ph.some(x => /flickr\.com/.test(x.p)) && '<a href="https://www.flickr.com" target="_blank" rel="noopener">Flickr</a>'].filter(Boolean).join(' y ');
 const isSendero = t => t.act === 'trek' && t.kind !== 'cerro' && t.kind !== 'mirador';
 const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosque: 'Bosque', transporte: 'Transporte público',
   agua: 'Agua en ruta', nieve: 'Nieve en invierno', 'niños': 'Apto niños', historia: 'Historia', 'alta-montaña': 'Alta montaña',
@@ -682,7 +684,7 @@ function vTrail() {
     <button class="btn" data-act="share">${ic('share')}Compartir</button></div>
   <div id="revs" style="margin-top:8px">${revs.length ? revs.slice().reverse().map(x => `<div class="review"><div>${stars(x.r)} <span class="muted small">${fDate(x.d)}</span></div>${x.c && x.c.length ? `<div class="badges" style="margin-top:6px">${x.c.map(c => `<span class="pill">${esc(c)}</span>`).join('')}</div>` : ''}${x.txt ? `<p style="margin:6px 0 0">${esc(x.txt)}</p>` : ''}</div>`).join('') : '<p class="muted small">Aún no escribes reseñas de esta ruta. Quedan guardadas solo en este dispositivo.</p>'}</div>
   <h2>Fuentes</h2>
-  <p class="src">Trazado calculado sobre senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${t.osm ? ` (<a href="https://www.openstreetmap.org/relation/${t.osm}" target="_blank" rel="noopener">ruta OSM</a>)` : ''} con elevación SRTM. ${t.src.map(s => `Datos de referencia: <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> (CC BY-SA).`).join(' ')}${t.photos.length ? ' Fotos de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> con licencias libres (autor y licencia en cada foto).' : ''} La ruta puede diferir del terreno: lleva siempre criterio, agua y abrigo.</p>`;
+  <p class="src">Trazado calculado sobre senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${t.osm ? ` (<a href="https://www.openstreetmap.org/relation/${t.osm}" target="_blank" rel="noopener">ruta OSM</a>)` : ''} con elevación SRTM. ${t.src.map(s => `Datos de referencia: <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> (CC BY-SA).`).join(' ')}${t.photos.length ? ` Fotos de ${phSrc(t.photos)} con licencias libres (autor y licencia en cada foto).` : ''} La ruta puede diferir del terreno: lleva siempre criterio, agua y abrigo.</p>`;
 
   if (isDesk()) {
     ensureMap(); ov.clearLayers(); sel.clearLayers();
@@ -726,7 +728,7 @@ function vPark() {
   <h2>Valoraciones</h2>
   <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
   <h2>Fuentes</h2>
-  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ' Fotos de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> con licencias libres (autor y licencia en cada foto).' : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p>`;
+  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p>`;
 
   const draw = (m, layer) => {
     const b = L.latLngBounds([p.c]);
@@ -990,7 +992,7 @@ function vAbout() {
     <li>Distancias, desniveles y accesos contrastados con <a href="https://www.wikiexplora.com" target="_blank" rel="noopener">Wikiexplora</a> (CC BY-SA) y prensa local. Textos propios de RutaStgo.</li>
     <li>Mapas: <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>, OpenStreetMap y Esri World Imagery.</li>
     <li>Clima y calidad del aire: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (pronóstico de 7 días, se actualiza solo). Las alertas de RutaStgo combinan lluvia, nieve, tormentas, viento, calor, frío y PM2,5; son orientativas.</li>
-    <li>Fotos: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, con licencias libres; el autor y la licencia aparecen bajo cada foto.</li>
+    <li>Fotos: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> y <a href="https://www.flickr.com" target="_blank" rel="noopener">Flickr</a> (vía <a href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>), con licencias libres; el autor y la licencia aparecen bajo cada foto.</li>
     <li>Eventos: sitios de los organizadores y calendarios públicos de corridas; cada evento enlaza a su fuente.</li>
     <li>Las valoraciones de otras personas se consultan en Google Maps (enlace en cada ruta). Tus propias reseñas quedan solo en tu dispositivo.</li>
     <li>No contiene datos, fotos ni reseñas copiados de AllTrails ni de otras apps comerciales.</li>
