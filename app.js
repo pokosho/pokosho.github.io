@@ -24,6 +24,8 @@ const DIFF = [null,
   { n: 'Experto', v: '--d4', hex: '#22262b' }];
 const KIND = { cerro: 'Cerro', sendero: 'Sendero', cascada: 'Cascada', laguna: 'Laguna', quebrada: 'Quebrada', mirador: 'Mirador', parque: 'Running', ciclismo: 'Bici de ruta', mtb: 'Mountain bike', gravel: 'Gravel' };
 const ACT = { trek: { n: 'Trekking', i: 'mtn' }, run: { n: 'Running', i: 'run' }, bike: { n: 'Bici de ruta', i: 'bike' }, mtb: { n: 'MTB', i: 'bike' }, gravel: { n: 'Gravel', i: 'bike' } };
+const ACTC = { cerro: ['mtn', '#e8590c', 'Cerros'], sendero: ['route', '#2f9e44', 'Senderos'], mirador: ['eye', '#1c7ed6', 'Miradores'], parques: ['tree', '#0c8599', 'Parques'],
+  run: ['run', '#d6245f', 'Running'], bike: ['bike', '#d99100', 'Bici'], mtb: ['bike', '#7048e8', 'MTB'], all: ['map', '#10243a', 'Todo'] };
 const ACTF = { all: 'Todo', cerro: 'Cerros', sendero: 'Senderos', mirador: 'Miradores', parques: 'Parques', run: 'Running', bike: 'Bici de ruta', mtb: 'MTB y gravel' };
 // créditos de las fotos según de dónde vienen (Commons o Flickr)
 const phSrc = ph => [ph.some(x => !/flickr\.com/.test(x.p)) && '<a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>', ph.some(x => /flickr\.com/.test(x.p)) && '<a href="https://www.flickr.com" target="_blank" rel="noopener">Flickr</a>'].filter(Boolean).join(' y ');
@@ -98,7 +100,9 @@ const IC = {
   leaf: '<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>',
   pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   people: '<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M2 20c.8-3.6 3.2-6 6-6s5.2 2.4 6 6M14 20c.4-2.6 1.6-4.6 3-4.6s3 1.6 3.5 4.6"/>',
-  shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'
+  shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  tree: '<path d="M12 22v-5"/><path d="M12 2 6 10h3l-4 6h14l-4-6h3z"/>'
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const fillIcons = (root = document) => root.querySelectorAll('i[data-i]').forEach(e => { e.innerHTML = ic(e.dataset.i); });
@@ -299,7 +303,7 @@ function cityWx() {
 }
 
 /* ================= miniatura SVG ================= */
-function thumb(t) {
+function thumb(t, fit = 'none') {
   const [a, b, c, d] = t.bbox, k = Math.cos(t.start[0] * RAD);
   const w = (d - b) * k || 1e-6, h = (c - a) || 1e-6, sc = Math.min(80 / w, 52 / h);
   const ox = 50 - w * sc / 2, oy = 8 + (52 - h * sc) / 2;
@@ -310,7 +314,7 @@ function thumb(t) {
   const area = '0,100 ' + pr.map((e, i) => `${(i / (pr.length - 1) * 100).toFixed(1)},${(98 - (e - mn) / ((mx - mn) || 1) * 26).toFixed(1)}`).join(' ') + ' 100,100';
   const s0 = line.split(' ')[0].split(',');
   const col = DIFF[t.diff].hex;
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="${fit}" aria-hidden="true">
 <polygon points="${area}" fill="${col}" opacity=".18"/>
 <polyline points="${line}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
 <polyline points="${line}" fill="none" stroke="var(--brand)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
@@ -323,7 +327,7 @@ function card(t, extra = '') {
   const dist = userPos ? `<span>${ic('locate')}a ${fKm(hav(userPos, t.start) / 1000)}</span>` : '';
   const ph = t.photos[0];
   return `<a class="card" href="#/ruta/${t.id}" data-id="${t.id}">
-  <div class="thumb">${ph ? `<img src="${esc(ph.s)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="tact">${ic(ACT[t.act].i)}</span>` : thumb(t)}</div>
+  <div class="thumb">${ph ? `<img src="${esc(ph.s)}" srcset="${esc(ph.s)} 330w, ${esc(ph.u)} 960w" sizes="(min-width:960px) 420px, 100vw" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="tact">${ic(ACT[t.act].i)}</span>` : thumb(t, 'xMidYMid meet')}</div>
   <div>
     <div class="badges">${diffPill(t)}${t.act !== 'trek' ? `<span class="tagc">${ACT[t.act].n}</span>` : ''}${t.classic ? '<span class="tagc">Clásico</span>' : ''}${isDone(t.id) ? `<span class="tagc">${ic('check')} Hecho</span>` : ''}</div>
     <h3>${esc(t.name)}</h3>
@@ -339,7 +343,7 @@ function parkCard(p) {
   const ph = p.photos[0] || (p.rts[0] && p.rts[0].photos[0]);
   const dist = userPos ? `<span>${ic('locate')}a ${fKm(hav(userPos, p.c) / 1000)}</span>` : '';
   return `<a class="card" href="#/parque/${p.id}" data-pk="${p.id}">
-  <div class="thumb">${ph ? `<img src="${esc(ph.s)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="tact">${ic('leaf')}</span>` : (p.rts[0] ? thumb(p.rts[0]) : '')}</div>
+  <div class="thumb">${ph ? `<img src="${esc(ph.s)}" srcset="${esc(ph.s)} 330w, ${esc(ph.u)} 960w" sizes="(min-width:960px) 420px, 100vw" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="tact">${ic('tree')}</span>` : (p.rts[0] ? thumb(p.rts[0], 'xMidYMid meet') : '')}</div>
   <div>
     <div class="badges"><span class="tagc">${esc(p.type)}</span></div>
     <h3>${esc(p.name)}</h3>
@@ -442,7 +446,7 @@ function drawOverview(list, fit) {
         .bindTooltip(esc(t.name), { direction: 'top', offset: [12, -30], className: 'tt' })
         .on('click', () => pick(t.id)).addTo(ov);
     } else {
-      const icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:#d6336c"><span>${g.length}</span></div>` });
+      const icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="tmark" style="background:#d6245f"><span>${g.length}</span></div>` });
       L.marker(t.start, { icon, title: g.map(x => x.name).join(', '), riseOnHover: true })
         .bindTooltip(`${g.length} rutas desde aquí`, { direction: 'top', offset: [12, -30], className: 'tt' })
         .on('click', () => pickGroup(g)).addTo(ov);
@@ -575,17 +579,28 @@ function route() {
 }
 
 /* ================= vistas ================= */
-const RIDGE = '<svg class="ridge" viewBox="0 0 300 120" aria-hidden="true"><path d="M0 120 L0 92 L28 70 L46 80 L78 38 L96 56 L118 30 L150 66 L170 50 L196 74 L224 26 L246 48 L268 40 L300 64 L300 120Z" fill="#fff"/></svg>';
 function installHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
   if (!ios || S.hideHint) return '';
   return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1"><b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
 }
+// Ruta del día: un clásico con foto, distinto cada día, con su perfil de elevación real dibujado encima
+function heroDay() {
+  const pool = T.filter(t => t.classic && t.photos.length), t = pool[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % pool.length];
+  if (!t) return '';
+  const pr = t.prof, mn = Math.min(...pr), mx = Math.max(...pr);
+  const line = pr.map((e, i) => `${(i / (pr.length - 1) * 100).toFixed(1)},${(39 - (e - mn) / ((mx - mn) || 1) * 34).toFixed(1)}`).join(' ');
+  return `<a class="hero" href="#/ruta/${t.id}"><img src="${esc(t.photos[0].u)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
+  <svg class="hprof" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${line} 100,40"/><polyline points="${line}"/></svg>
+  <div class="hb"><span class="hk">${ic('star')}Ruta del día</span><h2>${esc(t.name)}</h2>
+  <div class="hs"><span>${ic('route')}${fKm(t.km)}</span><span>${ic('trend')}${fM(t.gain)}</span><span>${ic('clock')}${durOf(t)}</span><span class="hd" style="--c:${DIFF[t.diff].hex}">${DIFF[t.diff].n}</span></div></div></a>`;
+}
 function vExplore() {
   const pk = F.act === 'parques';
   const list = pk ? [] : filtered(), PL = pk ? parksFiltered() : [], nf_ = nFilters();
   const nAct = a => T.filter(t => a === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === a).length;
-  const segs = Object.entries(ACTF).map(([k, n]) => `<button class="seg ${F.act === k ? 'on' : ''}" data-actf="${k}">${n}</button>`).join('');
+  const cnt = { cerro: CERROS.length, sendero: T.filter(isSendero).length, mirador: T.filter(t => t.kind === 'mirador').length, parques: PK.length, run: nAct('run'), bike: nAct('bike'), mtb: nAct('mtb'), all: T.length };
+  const tiles = Object.entries(ACTC).map(([k, [i, c, n]]) => `<button class="tile ${F.act === k ? 'on' : ''}" data-actf="${k}" style="--c:${c}" aria-pressed="${F.act === k}">${ic(i)}<b>${n}</b><small>${cnt[k]}</small></button>`).join('');
   const quick = [
     `<button class="chip ${nf_ ? 'on' : ''}" data-act="filters">${ic('filter')}Filtros${nf_ ? ' · ' + nf_ : ''}</button>`,
     `<button class="chip ${F.ok ? 'on' : ''}" data-act="okday">${ic('shield')}Sin alertas de clima</button>`,
@@ -595,11 +610,12 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <div class="hero">${RIDGE}<h1>Outdoor en Chile</h1><p>${CERROS.length} cerros, ${T.filter(isSendero).length} senderos, ${T.filter(t => t.kind === 'mirador').length} miradores, ${PK.length} parques, ${nAct('run')} circuitos de running, ${nAct('bike')} rutas en bici y ${nAct('mtb')} de MTB y gravel, con alertas de clima a 7 días. Gratis y sin suscripción.</p></div>
+  <h1 class="vh">RutaStgo: outdoor en Chile</h1>
+  ${heroDay()}
+  <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
+  <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
   ${installHint()}
-  <div class="box citybox"><div class="cbh"><b>Clima en Santiago · 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
-  <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Buscar parque, atractivo o comuna' : 'Buscar cerro, parque, ruta o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label>
-  <div class="segs" role="tablist" aria-label="Tipo de actividad">${segs}</div>
+  <div class="box citybox"><div class="cbh"><b>Clima en Santiago, 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
   <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}${nearTxt()}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
   <div class="list" id="list">${parksHTML(PL)}</div>` : `<div class="chips">${quick}</div>
