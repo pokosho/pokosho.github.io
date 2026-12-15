@@ -1056,6 +1056,7 @@ function vNav() {
       <button class="btn primary" data-act="navrec" id="nvRec">${ic('play')}Grabar</button>
       <button class="btn" data-act="navstop" id="nvStop" disabled>${ic('stop')}Terminar</button>
       <button class="btn" data-act="navcenter" aria-label="Centrar en mí">${ic('locate')}</button>
+      <button class="btn" data-act="plan" aria-label="Avisar a alguien" title="Avisar a alguien">${ic('shield')}</button>
     </div>
   </div>`;
   fillIcons(hud);
