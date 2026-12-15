@@ -370,7 +370,13 @@ const NEAR_KM = 40; // «Cerca de mí»: solo lo que está a este radio o menos
 const isNear = () => F.sort === 'near' && !!userPos;
 const inNear = c => !isNear() || hav(userPos, c) <= NEAR_KM * 1000;
 const nearTxt = () => isNear() ? ` a menos de ${NEAR_KM} km` : '';
-const EMPTY = () => `<div class="empty">${isNear() ? `No hay rutas a menos de ${NEAR_KM} km de ti.` : 'No hay rutas con esos filtros.'}<br><button class="btn" data-act="clear" style="margin-top:12px">Limpiar filtros</button></div>`;
+// Sin resultados: si fue una búsqueda, sugiere rutas que comparten alguna palabra (de 4 letras o más)
+const EMPTY = () => {
+  const w = norm(F.q).split(/\s+/).filter(x => x.length >= 4 && !['cerro', 'parque', 'sendero', 'ruta'].includes(x));
+  const sug = w.length ? T.filter(t => { const h = norm([t.name, t.sub, t.zone, t.region, t.comuna, t.park].join(' ')); return w.some(x => h.includes(x) || h.includes(x.slice(0, -1))); }).slice(0, 5) : [];
+  const msg = isNear() ? `No hay rutas a menos de ${NEAR_KM} km de ti.` : F.q ? `No encontramos «${esc(F.q)}». Prueba con el nombre de un cerro, un parque, una comuna o una región.` : 'No hay rutas con esos filtros.';
+  return `<div class="empty">${msg}<br><button class="btn" data-act="clear" style="margin-top:12px">${F.q ? 'Borrar búsqueda y filtros' : 'Limpiar filtros'}</button></div>${sug.length ? `<h3>Quizás buscabas</h3><div class="list">${sug.map(t => card(t)).join('')}</div>` : ''}`;
+};
 const F = { q: '', act: 'all', diff: new Set(), len: '', gain: '', dur: '', reg: '', zone: '', tags: new Set(), sort: 'rec', ok: false };
 const actOk = t => F.act === 'all' || (F.act === 'cerro' ? t.kind === 'cerro' : F.act === 'sendero' ? isSendero(t) : F.act === 'mirador' ? t.kind === 'mirador' : F.act === 'parques' ? !!PARK_OF[t.id] : F.act === 'mtb' ? t.act === 'mtb' || t.act === 'gravel' : t.act === F.act);
 const RANGES = {
