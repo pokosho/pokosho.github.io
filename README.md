@@ -12,6 +12,12 @@ cerros, senderos, running, bici de ruta, MTB y gravel.
 - Alertas de clima a 7 días por ruta (lluvia, nieve, tormentas, viento, calor, frío y calidad del aire).
 - Noticias: corridas, cicletadas y carreras de trail abiertas a todo público.
 - Navegación GPS, grabación de recorridos, exportación GPX y mapas sin conexión.
+- Aviso de desvío (vibra y suena si te sales de la ruta) y «Avisar a alguien»: tu plan y hora de regreso por WhatsApp.
+- Inicio «Para ti» según tus gustos, «Buen clima este finde», 13 colecciones y rutas «Cerca de aquí» en cada ficha.
+- Logros con medallas, desafíos por colección, meta del mes y «Tu año en Apacheta».
+- Imagen para historias de cada ruta, con foto, perfil y cifras, y lista «Qué llevar».
+
+Todo es gratis y sin cuenta: lo que otras apps de rutas cobran por suscripción (mapas sin señal, GPX, avisos de seguridad) aquí no se paga.
 
 En iPhone: abre el enlace en Safari → Compartir → Agregar a pantalla de inicio.
 En Android o PC (Chrome/Edge): menú → Instalar app.
@@ -20,7 +26,7 @@ En Android o PC (Chrome/Edge): menú → Instalar app.
 
 - Trazados: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), calculados con BRouter.
 - Clima y calidad del aire: [Open-Meteo](https://open-meteo.com).
-- Fotos: [Wikimedia Commons](https://commons.wikimedia.org), con autor y licencia en cada foto.
+- Fotos: [Wikimedia Commons](https://commons.wikimedia.org) y [Flickr](https://www.flickr.com) (vía [Openverse](https://openverse.org)), con licencias libres; autor y licencia en cada foto.
 - Mapas: OpenTopoMap, OpenStreetMap y Esri.
 - Eventos: sitios de los organizadores; cada evento enlaza a su fuente.
 
