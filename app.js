@@ -609,9 +609,14 @@ function cover(photos, name, top, prof) {
   <div class="hb">${top}</div></div>
   ${ph ? `<p class="dcred"><a href="${esc(ph.p)}" target="_blank" rel="noopener">Foto: ${esc(ph.a)}, ${esc(ph.l)}</a></p>` : ''}`;
 }
-// Ruta del día: un clásico con foto, distinto cada día, con su perfil de elevación real dibujado encima
+// Ruta del día: un clásico con foto, distinto cada día, con su perfil de elevación real dibujado encima.
+// Prefiere tu región (si la elegiste en «Para ti») y, con pronóstico cargado, las rutas sin alertas hoy.
 function heroDay() {
-  const pool = T.filter(t => t.classic && t.photos.length), t = pool[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % pool.length];
+  const narrow = (L, f) => { const x = L.filter(f); return x.length ? x : L; };
+  let pool = T.filter(t => t.classic && t.photos.length);
+  if (S.prefs && S.prefs.reg) pool = narrow(pool, t => t.region === S.prefs.reg);
+  if (wxDays().length) pool = narrow(pool, t => wxLv(t) === 0);
+  const t = pool[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % pool.length];
   if (!t) return '';
   return `<a class="hero" href="#/ruta/${t.id}"><img src="${esc(t.photos[0].u)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
   ${profSvg(t.prof)}
