@@ -772,6 +772,8 @@ const goBtns = (c, bus) => `<div class="gobtns">
   </div>`;
 /* ================= compartir: imagen para historias (como las de Strava o Relive) ================= */
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+// enlace para compartir: una página con la foto y el nombre para la vista previa (la genera .github/scripts/pages.py al publicar)
+const shareUrl = (k, id) => new URL(`${k}/${id}`, location.origin + location.pathname).href;
 const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 async function storyImg(t) {
   const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -864,7 +866,7 @@ function planSheet(t) {
       msg = `Voy a hacer ${t.name}${t.sub ? ` (${t.sub})` : ''}, en ${t.comuna}, ${t.region}: ${fKm(t.km)}, ${fM(t.gain)} de subida, ${t.days ? t.days : 'unas ' + durOf(t)}.\n`
         + `Salgo a las ${hm(st)} desde: ${t.trailhead || 'el inicio de la ruta'}.\n`
         + (t.days ? `Si al terminar no te he escrito, llama al 133 (Carabineros) y diles dónde estoy.\n` : `Debería volver cerca de las ${hm(back)}. Si a las ${hm(late)} no te he escrito, llama al 133 (Carabineros) y diles dónde estoy.\n`)
-        + `Inicio en el mapa: https://maps.google.com/?q=${t.start[0]},${t.start[1]}\nLa ruta: ${location.origin + location.pathname}#/ruta/${t.id}`;
+        + `Inicio en el mapa: https://maps.google.com/?q=${t.start[0]},${t.start[1]}\nLa ruta: ${shareUrl('r', t.id)}`;
       $('#pmsg', s).textContent = msg; $('#pwa', s).href = 'https://wa.me/?text=' + encodeURIComponent(msg);
     };
     $('#pt', s).addEventListener('input', paint); paint();
@@ -1593,7 +1595,7 @@ document.addEventListener('click', async e => {
     case 'theme': S.theme = b.dataset.k; save(); if (window.setTheme) window.setTheme(S.theme); route(); break;
     case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), false); break; }
     case 'sharelink': {
-      const url = location.href;
+      const url = shareUrl('r', t.id);
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }
       break;
@@ -1606,7 +1608,7 @@ document.addEventListener('click', async e => {
     }
     case 'pkshare': {
       if (!curPk) break;
-      const url = location.href;
+      const url = shareUrl('parque', curPk.id);
       if (navigator.share) { try { await navigator.share({ title: curPk.name, text: `${curPk.name}: qué hay dentro y sus rutas`, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }
       break;

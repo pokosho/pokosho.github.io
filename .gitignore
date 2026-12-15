@@ -1,2 +1,5 @@
 # lo genera el robot de GitHub Actions en cada publicación
 data/weather.json
+# páginas para compartir: las genera .github/scripts/pages.py al publicar
+r/
+parque/
