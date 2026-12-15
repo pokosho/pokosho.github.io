@@ -415,3 +415,12 @@ textarea{min-height:90px;resize:vertical}
 @media (prefers-reduced-motion:reduce){.cele .bdg.big .bi{animation:none}}
 .newb{display:flex;align-items:center;gap:8px;background:var(--brandsoft);border-radius:12px;padding:8px 12px;margin:8px 0}
 .newb svg.i{color:var(--c)}
+
+/* ================= compartir imagen y avisar a alguien ================= */
+.story{display:flex;justify-content:center}
+.story img,.story .sk{width:auto;height:min(60dvh,560px);aspect-ratio:9/16;border-radius:16px;display:block;box-shadow:var(--shadow)}
+.story .sk{background:var(--soft);display:grid;place-items:center;color:var(--muted);font-weight:600}
+.dplan{width:100%;justify-content:center;margin-top:8px}
+.f2{display:flex;align-items:center;gap:10px;margin:10px 0}
+.f2 .f{width:auto}
+.pmsg{white-space:pre-line;margin-top:10px;overflow-wrap:anywhere}

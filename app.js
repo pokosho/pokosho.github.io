@@ -728,6 +728,76 @@ const goBtns = c => `<div class="btnrow" style="margin-top:12px">
     <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${c[0]},${c[1]}">${ic('sign')}Apple Maps</a>
     <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${c[0]},${c[1]}&navigate=yes">${ic('sign')}Waze</a>
   </div>`;
+/* ================= compartir: imagen para historias (como las de Strava o Relive) ================= */
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+async function storyImg(t) {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = ACTC[catOf(t)][1]; g.fillRect(0, 0, W, H);
+  const ph = t.photos[0];
+  if (ph) { try { const bm = await createImageBitmap(await (await fetch(ph.u, { mode: 'cors', cache: 'reload' })).blob()), k = Math.max(W / bm.width, H / bm.height); g.drawImage(bm, (W - bm.width * k) / 2, (H - bm.height * k) / 2, bm.width * k, bm.height * k); } catch (e) { /* sin foto: queda el color de la categoría */ } }
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  [[0, .55], [.16, 0], [.42, .08], [.62, .6], [1, .94]].forEach(([o, a]) => gr.addColorStop(o, `rgba(9,22,36,${a})`));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  try { const lg = new Image(); lg.src = 'icons/logo.svg'; await lg.decode(); g.drawImage(lg, 64, 64, 100, 100); } catch (e) { /* sin logo */ }
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Apacheta', 186, 116);
+  // de abajo hacia arriba: pie, cifras, lugar, nombre, etiquetas y perfil
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 32px ${FONT}`; g.fillText('Apacheta: rutas al aire libre en Chile · pokosho.github.io', 64, 1886);
+  if (ph) { g.font = `500 26px ${FONT}`; g.fillText(`Foto: ${ph.a}, ${ph.l}`.slice(0, 80), 64, 1844); } // la licencia de la foto pide el crédito
+  [[fKm(t.km), t.type === 'loop' ? 'circuito' : 'ida y vuelta'], [fM(t.gain), 'de subida'], [durOf(t), 'estimado']].forEach(([v, l], k) => {
+    const x = 64 + k * 330; g.fillStyle = '#fff'; g.font = `800 66px ${FONT}`; g.fillText(v, x, 1716); g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 34px ${FONT}`; g.fillText(l, x, 1764);
+  });
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `600 44px ${FONT}`; g.fillText(`${t.comuna} · ${t.region}`.slice(0, 44), 64, 1610);
+  g.font = `850 104px ${FONT}`; g.fillStyle = '#fff';
+  const lines = [], words = t.name.split(' ');
+  for (const w of words) { const l = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(l).width > W - 128) lines.push(w); else if (lines.length) lines[lines.length - 1] = l; else lines.push(w); }
+  const L = lines.slice(0, 2); L.forEach((l, k) => g.fillText(l, 64, 1530 - (L.length - 1 - k) * 112));
+  const top = 1530 - (L.length - 1) * 112 - 100;
+  const pill = (txt, x, bg, fg) => { g.font = `800 38px ${FONT}`; const w = g.measureText(txt).width + 52; g.fillStyle = bg; g.beginPath(); g.roundRect(x, top - 52, w, 66, 33); g.fill(); g.fillStyle = fg; g.fillText(txt, x + 26, top - 6); return x + w + 14; };
+  let x = pill(DIFF[t.diff].n, 64, DIFF[t.diff].hex, '#fff');
+  const dn = S.done[t.id]; if (dn && dn.length) pill(`¡Lo hice! · ${fDate(dn[dn.length - 1])}`, x, '#fff', '#10243a');
+  const pr = t.prof, mn = Math.min(...pr), mx = Math.max(...pr), y1 = top - 110, h = 230;
+  const P = pr.map((e, i) => [i / (pr.length - 1) * W, y1 - (e - mn) / ((mx - mn) || 1) * h]);
+  g.beginPath(); g.moveTo(0, y1 + 40); P.forEach(([a, b]) => g.lineTo(a, b)); g.lineTo(W, y1 + 40); g.closePath(); g.fillStyle = 'rgba(255,255,255,.16)'; g.fill();
+  g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineJoin = 'round'; g.stroke();
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+async function shareSheet(t) {
+  sheet(`<h2>Compartir</h2><div class="story"><div class="sk">Creando la imagen…</div></div>
+  <div class="foot"><button class="btn" data-act="sharelink">${ic('share')}Enviar enlace</button><button class="btn primary" id="shimg" disabled>${ic('download')}Compartir imagen</button></div>`);
+  const blob = await storyImg(t), s = $('#sheet');
+  if (s.hidden || !$('#shimg', s) || !blob) return;
+  const url = URL.createObjectURL(blob), file = new File([blob], `apacheta-${slug(t.name)}.png`, { type: 'image/png' });
+  $('.story', s).innerHTML = `<img src="${url}" alt="Imagen para historias de ${esc(t.name)}">`;
+  const b = $('#shimg', s); b.disabled = false;
+  b.onclick = async () => {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t.name }); } catch (e) { /* cancelado */ } }
+    else { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); toast('Imagen descargada'); }
+  };
+}
+// «Avisar a alguien»: tu plan y hora de regreso por WhatsApp, por si no das señales (AllTrails lo cobra)
+function planSheet(t) {
+  const d = new Date(Date.now() + 10 * 6e4); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+  sheet(`<h2>Avisar a alguien</h2><p class="muted small">Manda tu plan a alguien de confianza: qué ruta haces, desde dónde y a qué hora deberías volver. Si no das señales, sabrá dónde buscarte.</p>
+  <label class="f2"><b>Salgo a las</b> <input type="time" id="pt" class="f" value="${hm(d)}"></label>
+  <div class="box small pmsg" id="pmsg"></div>
+  <div class="foot"><button class="btn" id="pcopy">Copiar</button><a class="btn primary" id="pwa" target="_blank" rel="noopener">${ic('share')}Enviar por WhatsApp</a></div>`, s => {
+    let msg = '';
+    const paint = () => {
+      const [h, m] = ($('#pt', s).value || '08:00').split(':').map(Number), st = new Date(); st.setHours(h, m, 0, 0);
+      const back = new Date(Math.ceil((st.getTime() + tMin(t) * 6e4 * 1.15) / 3e5) * 3e5), late = new Date(back.getTime() + 60 * 6e4);
+      msg = `Voy a hacer ${t.name}${t.sub ? ` (${t.sub})` : ''}, en ${t.comuna}, ${t.region}: ${fKm(t.km)}, ${fM(t.gain)} de subida, ${t.days ? t.days : 'unas ' + durOf(t)}.\n`
+        + `Salgo a las ${hm(st)} desde: ${t.trailhead || 'el inicio de la ruta'}.\n`
+        + (t.days ? `Si al terminar no te he escrito, llama al 133 (Carabineros) y diles dónde estoy.\n` : `Debería volver cerca de las ${hm(back)}. Si a las ${hm(late)} no te he escrito, llama al 133 (Carabineros) y diles dónde estoy.\n`)
+        + `Inicio en el mapa: https://maps.google.com/?q=${t.start[0]},${t.start[1]}\nLa ruta: ${location.origin + location.pathname}#/ruta/${t.id}`;
+      $('#pmsg', s).textContent = msg; $('#pwa', s).href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    };
+    $('#pt', s).addEventListener('input', paint); paint();
+    $('#pcopy', s).addEventListener('click', async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch (e) { toast('No se pudo copiar'); } });
+  });
+}
 function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
   const off = S.offline[t.id], pk = PARK_OF[t.id];
@@ -743,6 +813,7 @@ function vTrail() {
   </div>
   <div class="dmore"><span>${ic('mtn')}${isMtn(t) ? 'Cumbre' : 'Punto más alto'} <b>${fM(t.summit || t.maxEle)}</b></span><span>${ic('flag')}Inicio <b>${fM(t.startEle)}</b></span>${pk ? `<span>${ic('tree')}<a href="#/parque/${pk.id}">${esc(t.park)}</a></span>` : ''}${r ? `<span>${stars(r)}</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>
   <a class="btn primary dgo" href="#/nav/${t.id}">${ic('nav')}Navegar la ruta</a>
+  <button class="btn dplan" data-act="plan">${ic('shield')}Avisar a alguien antes de salir</button>
   <div class="actions">
     <button class="act ${fav ? 'on' : ''}" data-fav="${t.id}">${ic('heart')}${fav ? 'Guardado' : 'Guardar'}</button>
     <button class="act ${off ? 'on' : ''}" data-act="offline">${ic('offline')}<span id="offTxt">${off ? 'Offline listo' : 'Mapa offline'}</span></button>
@@ -1378,7 +1449,9 @@ document.addEventListener('click', async e => {
     case 'review': reviewSheet(t.id); break;
     case 'review2': reviewSheet(b.dataset.id); break;
     case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before)) toast('¡Bien! Marcada como completada'); break; }
-    case 'share': {
+    case 'share': shareSheet(t); break;
+    case 'plan': planSheet(t); break;
+    case 'sharelink': {
       const url = location.href;
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }

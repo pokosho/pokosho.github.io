@@ -49,6 +49,7 @@ self.addEventListener('fetch', e => {
 
   // Fotos (Wikimedia Commons y Flickr): caché primero, con límite de tamaño
   if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org' || url.hostname === 'live.staticflickr.com') {
+    if (req.mode === 'cors') return; // la imagen para compartir necesita la foto con CORS; la copia guardada es opaca
     e.respondWith((async () => {
       const c = await caches.open(IMG);
       const hit = await c.match(req, { ignoreVary: true });
