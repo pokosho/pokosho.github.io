@@ -79,7 +79,13 @@ self.addEventListener('fetch', e => {
       const first = await Promise.race([net, slow]);
       if (first) return first;
       const hit = await c.match(key, { ignoreSearch: true });
-      return hit || (await net) || new Response('Sin conexión', { status: 503 });
+      if (hit) return hit;
+      const res = await net;
+      if (res) return res;
+      // enlace compartido (r/<id>, parque/<id>) sin señal: directo a la ficha dentro de la app guardada
+      const m = req.mode === 'navigate' && url.pathname.match(/\/(r|parque)\/([\w-]+?)(\.html)?$/);
+      if (m) return Response.redirect(new URL(`../#/${m[1] === 'r' ? 'ruta' : 'parque'}/${m[2]}`, url).href, 302);
+      return new Response('Sin conexión', { status: 503 });
     })());
   }
 });
