@@ -808,7 +808,7 @@ async function storyImg(t) {
   g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineJoin = 'round'; g.stroke();
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
-function shareSheet(t) { return shareImg(t.name, slug(t.name), () => storyImg(t), true); }
+function shareSheet(t) { return shareImg(t.name, slug(t.name), () => storyImg(t), shareUrl('r', t.id)); }
 async function shareImg(title, fname, make, link) {
   sheet(`<h2>Compartir</h2><div class="story"><div class="sk">Creando la imagen…</div></div>
   <div class="foot">${link ? `<button class="btn" data-act="sharelink">${ic('share')}Enviar enlace</button>` : ''}<button class="btn primary" id="shimg" disabled>${ic('download')}Compartir imagen</button></div>`);
@@ -818,7 +818,7 @@ async function shareImg(title, fname, make, link) {
   $('.story', s).innerHTML = `<img src="${url}" alt="Imagen para historias: ${esc(title)}">`;
   const b = $('#shimg', s); b.disabled = false;
   b.onclick = async () => {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); } catch (e) { /* cancelado */ } }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title, text: `${title} · ${link || new URL('.', location.href).href}` }); } catch (e) { /* cancelado */ } }
     else { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); toast('Imagen descargada'); }
   };
 }
@@ -1593,7 +1593,7 @@ document.addEventListener('click', async e => {
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
     case 'theme': S.theme = b.dataset.k; save(); if (window.setTheme) window.setTheme(S.theme); route(); break;
-    case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), false); break; }
+    case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), ''); break; }
     case 'sharelink': {
       const url = shareUrl('r', t.id);
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
