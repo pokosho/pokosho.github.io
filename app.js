@@ -125,6 +125,8 @@ const defState = () => ({ fav: {}, done: {}, reviews: {}, acts: [], pace: 'norma
 let S = defState();
 try { S = Object.assign(defState(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No se pudo guardar en este dispositivo'); } };
+// otra pestaña guardó: tomar sus datos, para que esta (al abrir una ficha, por ejemplo) no los pise con una copia vieja
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { S = Object.assign(defState(), JSON.parse(e.newValue)); } catch (er) { /* dato dañado: se ignora */ } });
 const PACE = { lento: 1.25, normal: 1, rapido: 0.8 };
 
 /* ================= utilidades ================= */
@@ -912,6 +914,17 @@ function nearHTML(t) {
   const L = T.filter(o => o !== t).map(o => [o, hav(t.start, o.start)]).filter(([, d]) => d < 60e3).sort((a, b) => a[1] - b[1]).slice(0, 10);
   return L.length ? `${sh('pin', 'Cerca de aquí')}<div class="rail" role="list">${L.map(([o]) => rcard(o)).join('')}</div>` : '';
 }
+// «¿Es para mí?»: compara con lo que ya hiciste en la misma actividad (subir a pie no es lo mismo que en bici)
+function fitHTML(t) {
+  const D = Object.keys(S.done).filter(id => id !== t.id && isDone(id)).map(id => byId[id]).filter(o => o && o.act === t.act);
+  if (!D.length || isDone(t.id)) return '';
+  // parecida: desnivel y distancia a menos de ~25-30 % (el +50 evita que las rutas planas se vean muy distintas)
+  const [o, d] = D.map(o => [o, Math.abs(Math.log((o.gain + 50) / (t.gain + 50))) + Math.abs(Math.log(o.km / t.km))]).sort((a, b) => a[1] - b[1])[0];
+  if (d < .5) return `<p class="fit">${ic('check')}<span>Parecida a <a href="#/ruta/${o.id}">${esc(o.name)}</a>, que ya hiciste.</span></p>`;
+  const max = Math.max(...D.map(o => o.gain));
+  if (t.gain > max * 1.3 + 100) return `<p class="fit up">${ic('trend')}<span>Sube ${fM(t.gain)}: bastante más que cualquier ruta que hayas hecho (tu máximo: ${fM(max)}).</span></p>`;
+  return '';
+}
 function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
   S.seen = [t.id, ...S.seen.filter(x => x !== t.id)].slice(0, 10); save();
@@ -926,7 +939,7 @@ function vTrail() {
     <div>${ic('trend')}<b>${fM(t.gain)}</b><small>de subida</small></div>
     <div>${ic('clock')}<b>${durOf(t)}</b><small>estimado</small></div>
   </div>
-  <div class="dmore"><span>${ic('mtn')}${isMtn(t) ? 'Cumbre' : 'Punto más alto'} <b>${fM(t.summit || t.maxEle)}</b></span><span>${ic('flag')}Inicio <b>${fM(t.startEle)}</b></span>${pk ? `<span>${ic('tree')}<a href="#/parque/${pk.id}">${esc(t.park)}</a></span>` : ''}${r ? `<span>${stars(r)}</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>
+  <div class="dmore"><span>${ic('mtn')}${isMtn(t) ? 'Cumbre' : 'Punto más alto'} <b>${fM(t.summit || t.maxEle)}</b></span><span>${ic('flag')}Inicio <b>${fM(t.startEle)}</b></span>${pk ? `<span>${ic('tree')}<a href="#/parque/${pk.id}">${esc(t.park)}</a></span>` : ''}${r ? `<span>${stars(r)}</span>` : ''}<span data-w="${t.id}">${wxBadge(t)}</span></div>${fitHTML(t)}
   <a class="btn primary dgo" href="#/nav/${t.id}">${ic('nav')}Navegar la ruta</a>
   <button class="btn dplan" data-act="plan">${ic('shield')}Avisar a alguien antes de salir</button>
   <div class="actions">
