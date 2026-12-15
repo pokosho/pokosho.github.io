@@ -265,6 +265,7 @@ function paintWx() {
   if (view === 'explorar' && (F.ok || F.sort === 'wx')) refreshList();
   document.querySelectorAll('[data-w]').forEach(el => { const t = byId[el.dataset.w]; if (t) { el.innerHTML = wxBadge(t); } });
   const cw = document.getElementById('citywx'); if (cw) { cw.innerHTML = cityWx(); }
+  const wk = document.getElementById('wkd'); if (wk) wk.innerHTML = weekendHTML();
   if (cur && view === 'ruta') weather(cur);
   if (view === 'mapa' && !isDesk()) drawOverview(filtered(), false);
   document.querySelectorAll('[data-evw]').forEach(el => { const e = evById(el.dataset.evw); el.innerHTML = e ? evWx(e) : ''; });
@@ -661,6 +662,19 @@ function forYouHTML() {
   return `<div class="secth"><h2>Para ti</h2><button class="lnk" data-act="prefs">${ic('filter')}Ajustar</button></div>
   ${L.length ? `<p class="small muted secs">${LVL[P.lvl || 2].n} · ${P.reg ? esc(P.reg) : 'todo Chile'} · las con mejor clima primero</p><div class="rail" role="list">${L.map(rcard).join('')}</div>` : `<p class="muted small">No hay rutas con esos gustos${P.reg ? ' en ' + esc(P.reg) : ''}. <button class="lnk" data-act="prefs">Ajusta tus gustos</button></p>`}`;
 }
+// «Buen clima este finde»: rutas de tu región sin ninguna alerta el próximo sábado y domingo
+function weekendHTML() {
+  const W = wxDays().filter(x => [6, 0].includes(new Date(x.d + 'T12:00').getDay())).slice(0, 2);
+  if (!W.length) return '';
+  const reg = (S.prefs && S.prefs.reg) || 'Metropolitana';
+  const seen = new Set(S.prefs ? forYou().map(t => t.id) : []); // sin repetir lo que ya muestra «Para ti»
+  const L = T.filter(t => t.region === reg && !seen.has(t.id) && W.every(x => { const a = alertsFor(t, x.i); return a && a.lv === 0; }))
+    .sort((a, b) => isDone(a.id) - isDone(b.id) || (!!b.photos.length - !!a.photos.length) || (!!b.classic - !!a.classic) || a.diff - b.diff).slice(0, 10);
+  if (L.length < 3) return '';
+  const dn = x => new Date(x.d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric' });
+  return `<div class="secth"><h2>Buen clima este finde</h2></div>
+  <p class="small muted secs">Sin alertas el ${W.map(dn).join(' y el ')} · ${esc(reg)}</p><div class="rail" role="list">${L.map(rcard).join('')}</div>`;
+}
 function prefsSheet() {
   const P = S.prefs || (S.prefs = { acts: [], lvl: 2, reg: 'Metropolitana' });
   sheet(`<h2>Tus gustos</h2><p class="muted small">Con esto armamos «Para ti» en el inicio. Queda solo en este dispositivo.</p>
@@ -693,7 +707,7 @@ function vExplore() {
   <h1 class="vh">Apacheta: rutas al aire libre en Chile</h1>
   ${heroDay()}
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
-  ${F.q ? '' : forYouHTML()}
+  ${F.q ? '' : forYouHTML() + `<div id="wkd">${weekendHTML()}</div>`}
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
   ${installHint()}
   ${F.q ? '' : colsHTML()}
