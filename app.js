@@ -1299,6 +1299,7 @@ function vActivity() {
 function vAbout() {
   panel.innerHTML = `<h1>Acerca de Apacheta</h1>
   <p class="lead">Las apachetas son los montones de piedras que los caminantes andinos levantan para marcar la ruta. Esta app hace lo mismo: te marca el camino. Antes se llamaba Ruta&shy;Stgo.</p>
+  <button class="btn primary" data-act="shareapp" style="margin:4px 0 8px">${ic('share')}Recomendar Apacheta</button>
   <p>App gratuita y sin suscripción para salir al aire libre en todo Chile, de Arica a Puerto Williams: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Gratis de verdad</h2>
   <p class="small">Lo que otras apps de rutas cobran por suscripción, aquí es gratis y sin cuenta:</p>
@@ -1588,6 +1589,12 @@ document.addEventListener('click', async e => {
       const url = location.href;
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (er) { toast(url); } }
+      break;
+    }
+    case 'shareapp': {
+      const url = location.origin + location.pathname, text = 'Apacheta: rutas al aire libre en todo Chile, gratis y sin cuenta. Mapas sin señal, GPX, clima y navegación.';
+      if (navigator.share) { try { await navigator.share({ title: 'Apacheta', text, url }); } catch (er) { /* cancelado */ } }
+      else { try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Enlace copiado'); } catch (er) { toast(url); } }
       break;
     }
     case 'pkshare': {
