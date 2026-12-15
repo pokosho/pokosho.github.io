@@ -430,3 +430,6 @@ textarea{min-height:90px;resize:vertical}
 .incol{margin-top:8px}
 .incol .chip{text-decoration:none;color:var(--ink)}
 .incol .chip svg.i{color:var(--c)}
+.free{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
+.free>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:var(--soft)}
+.free svg.i{color:var(--brand);width:22px;height:22px}

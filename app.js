@@ -1200,6 +1200,16 @@ function vAbout() {
   panel.innerHTML = `<h1>Acerca de Apacheta</h1>
   <p class="lead">Las apachetas son los montones de piedras que los caminantes andinos levantan para marcar la ruta. Esta app hace lo mismo: te marca el camino. Antes se llamaba Ruta&shy;Stgo.</p>
   <p>App gratuita y sin suscripción para salir al aire libre en todo Chile, de Arica a Puerto Williams: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
+  <h2>Gratis de verdad</h2>
+  <p class="small">Lo que otras apps de rutas cobran por suscripción, aquí es gratis y sin cuenta:</p>
+  <div class="free">${[
+    ['offline', 'Mapas sin señal', 'Descarga el mapa de una ruta y úsalo sin cobertura.'],
+    ['download', 'GPX', 'Exporta cualquier ruta a tu reloj o GPS.'],
+    ['alert', 'Aviso de desvío', 'El teléfono vibra y suena si te sales del camino.'],
+    ['shield', 'Avisar a alguien', 'Manda tu plan y hora de regreso por WhatsApp.'],
+    ['sun', 'Clima y aire a 7 días', 'Alertas por lluvia, nieve, viento, calor y humo.'],
+    ['star', 'Logros y desafíos', 'Medallas, colecciones y meta del mes.'],
+  ].map(([i, n, d]) => `<div>${ic(i)}<b>${n}</b><span class="small muted">${d}</span></div>`).join('')}</div>
   <h2>Instalar</h2>
   <div class="box"><ul class="bul">
     <li><b>iPhone:</b> abre la app en Safari → botón <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>.</li>
