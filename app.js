@@ -1,4 +1,4 @@
-/* RutaStgo — app de cerros y senderos de Chile. Sin backend: todo queda en este dispositivo. */
+/* Apacheta — app de cerros y senderos de Chile. Sin backend: todo queda en este dispositivo. */
 (() => {
 'use strict';
 
@@ -38,7 +38,7 @@ const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosqu
 const REGIONS = ['Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana', "O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos', 'Aysén', 'Magallanes'];
 const REGS = REGIONS.filter(r => T.some(t => t.region === r));
 const CERROS = T.filter(t => t.kind === 'cerro');
-// Parques: cada uno agrupa las rutas de RutaStgo que están dentro de él
+// Parques: cada uno agrupa las rutas de Apacheta que están dentro de él
 const PK = (window.PARKS_DATA ? window.PARKS_DATA.parks : []).map(p => Object.assign(p, { photos: p.photos || [], rts: p.routes.map(id => byId[id]).filter(Boolean) }));
 const pkById = Object.fromEntries(PK.map(p => [p.id, p]));
 const PARK_OF = {};
@@ -624,7 +624,7 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <h1 class="vh">RutaStgo: outdoor en Chile</h1>
+  <h1 class="vh">Apacheta: rutas al aire libre en Chile</h1>
   ${heroDay()}
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
@@ -748,7 +748,7 @@ function vPark() {
   ${sh('star', 'Valoraciones')}
   <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
   ${sh('ext', 'Fuentes')}
-  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de RutaStgo.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p></div>`;
+  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de Apacheta.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p></div>`;
 
   const draw = (m, layer) => {
     const b = L.latLngBounds([p.c]);
@@ -982,7 +982,7 @@ function vActivity() {
   const km = done.reduce((a, t) => a + t.km * S.done[t.id].length, 0), gain = done.reduce((a, t) => a + t.gain * S.done[t.id].length, 0);
   const pct = Math.round(cd.length / CERROS.length * 100);
   panel.innerHTML = `<h1>Actividad</h1><p class="lead">Tu progreso por los cerros de Chile.</p>
-  <div class="box" style="margin-bottom:10px"><b style="font-size:20px">${cd.length} de ${CERROS.length} cerros</b><div class="meter"><i style="width:${pct}%"></i></div><span class="muted small">${pct}% de los cerros de RutaStgo</span></div>
+  <div class="box" style="margin-bottom:10px"><b style="font-size:20px">${cd.length} de ${CERROS.length} cerros</b><div class="meter"><i style="width:${pct}%"></i></div><span class="muted small">${pct}% de los cerros de Apacheta</span></div>
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
   <h2>Mis cumbres</h2>
   <div class="peaks">${CERROS.slice().sort((a, b) => (a.summit || 0) - (b.summit || 0)).map(t => `<a class="peak ${isDone(t.id) ? 'done' : ''}" href="#/ruta/${t.id}"><span class="c">${isDone(t.id) ? ic('check') : ''}</span><span>${esc(t.name.replace(/^Cerro /, ''))}<br><span class="muted">${fM(t.summit)}</span></span></a>`).join('')}</div>
@@ -999,7 +999,8 @@ function vActivity() {
   if (isDesk()) drawOverview(done.length ? done : T, false);
 }
 function vAbout() {
-  panel.innerHTML = `<h1>Acerca de RutaStgo</h1>
+  panel.innerHTML = `<h1>Acerca de Apacheta</h1>
+  <p class="lead">Las apachetas son los montones de piedras que los caminantes andinos levantan para marcar la ruta. Esta app hace lo mismo: te marca el camino. Antes se llamaba Ruta&shy;Stgo.</p>
   <p>App gratuita y sin suscripción para salir al aire libre en todo Chile, de Arica a Puerto Williams: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Instalar</h2>
   <div class="box"><ul class="bul">
@@ -1009,16 +1010,16 @@ function vAbout() {
   <h2>De dónde vienen los datos</h2>
   <div class="box small"><ul class="bul">
     <li>Trazados calculados sobre la red de senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) con <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>; elevación SRTM.</li>
-    <li>Distancias, desniveles y accesos contrastados con <a href="https://www.wikiexplora.com" target="_blank" rel="noopener">Wikiexplora</a> (CC BY-SA) y prensa local. Textos propios de RutaStgo.</li>
+    <li>Distancias, desniveles y accesos contrastados con <a href="https://www.wikiexplora.com" target="_blank" rel="noopener">Wikiexplora</a> (CC BY-SA) y prensa local. Textos propios de Apacheta.</li>
     <li>Mapas: <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>, OpenStreetMap y Esri World Imagery.</li>
-    <li>Clima y calidad del aire: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (pronóstico de 7 días, se actualiza solo). Las alertas de RutaStgo combinan lluvia, nieve, tormentas, viento, calor, frío y PM2,5; son orientativas.</li>
+    <li>Clima y calidad del aire: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (pronóstico de 7 días, se actualiza solo). Las alertas de Apacheta combinan lluvia, nieve, tormentas, viento, calor, frío y PM2,5; son orientativas.</li>
     <li>Fotos: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> y <a href="https://www.flickr.com" target="_blank" rel="noopener">Flickr</a> (vía <a href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>), con licencias libres; el autor y la licencia aparecen bajo cada foto.</li>
     <li>Eventos: sitios de los organizadores y calendarios públicos de corridas; cada evento enlaza a su fuente.</li>
     <li>Las valoraciones de otras personas se consultan en Google Maps (enlace en cada ruta). Tus propias reseñas quedan solo en tu dispositivo.</li>
     <li>No contiene datos, fotos ni reseñas copiados de AllTrails ni de otras apps comerciales.</li>
   </ul></div>
   <h2>Privacidad</h2>
-  <p class="small">RutaStgo no tiene cuentas ni servidores propios: tus guardados, reseñas y recorridos quedan en tu dispositivo. Tu ubicación se usa solo en el dispositivo para navegar. <a href="privacidad.html">Política de privacidad</a>.</p>
+  <p class="small">Apacheta no tiene cuentas ni servidores propios: tus guardados, reseñas y recorridos quedan en tu dispositivo. Tu ubicación se usa solo en el dispositivo para navegar. <a href="privacidad.html">Política de privacidad</a>.</p>
   <h2>Importante</h2>
   <p class="small">Las rutas son una guía y pueden diferir del terreno. Tarifas y horarios son referenciales. Revisa el clima, avisa tu itinerario, lleva agua, abrigo, linterna y batería extra. En alta montaña, la altura y el clima pueden ser peligrosos.</p>
   <p class="src">Versión de datos ${esc(window.RUTAS_DATA ? window.RUTAS_DATA.version : '')} · ${T.length} rutas · ${PK.length} parques · eventos al ${esc(fDate(EV.updated || today()))}.</p>`;
@@ -1103,8 +1104,8 @@ function icsFor(e) {
   const d = e.date.replace(/-/g, ''), t = (e.time || '').match(/^(\d{2}):(\d{2})/);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const start = t ? `DTSTART:${d}T${t[1]}${t[2]}00\r\nDURATION:PT3H` : `DTSTART;VALUE=DATE:${d}`;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RutaStgo//Eventos//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:${e.id}-${d}@rutastgo`, `DTSTAMP:${stamp}`, start, `SUMMARY:${p(e.name)}`, `LOCATION:${p(e.place + ', ' + e.comuna)}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Apacheta//Eventos//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${e.id}-${d}@apacheta`, `DTSTAMP:${stamp}`, start, `SUMMARY:${p(e.name)}`, `LOCATION:${p(e.place + ', ' + e.comuna)}`,
     `DESCRIPTION:${p([e.desc, (e.dist || []).join(' · '), e.price, e.url || e.src].filter(Boolean).join('\n'))}`, e.url ? `URL:${e.url}` : '',
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
 }
@@ -1173,7 +1174,7 @@ function reviewSheet(id) {
 const xesc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function gpx(name, pts, wpts = [], desc = '') {
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RutaStgo" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Apacheta" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>${xesc(name)}</name>${desc ? `<desc>${xesc(desc)}</desc>` : ''}</metadata>
 ${wpts.map(w => `<wpt lat="${w[0]}" lon="${w[1]}"><name>${xesc(w[2])}</name></wpt>`).join('\n')}
 <trk><name>${xesc(name)}</name><trkseg>
@@ -1188,7 +1189,7 @@ function download(name, text, type) {
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function trailGpx(t) {
   const end = t.pts[t.pts.length - 1];
-  download(`rutastgo-${slug(t.name)}.gpx`, gpx(t.name + (t.sub ? ' – ' + t.sub : ''), t.pts, [[t.start[0], t.start[1], 'Inicio'], [end[0], end[1], t.kind === 'cerro' ? 'Cumbre' : 'Destino']],
+  download(`apacheta-${slug(t.name)}.gpx`, gpx(t.name + (t.sub ? ' – ' + t.sub : ''), t.pts, [[t.start[0], t.start[1], 'Inicio'], [end[0], end[1], t.kind === 'cerro' ? 'Cumbre' : 'Destino']],
     t.type === 'out' ? 'Tramo de ida; el regreso es por la misma ruta.' : 'Circuito.'), 'application/gpx+xml');
 }
 const lon2x = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z);
@@ -1209,14 +1210,14 @@ async function offline(t) {
   if (el) el.textContent = 'Offline listo';
   toast(`Mapa guardado (${total} teselas). Funciona sin señal.`);
 }
-function exportBackup() { download(`rutastgo-respaldo-${today()}.json`, JSON.stringify(Object.assign({ app: 'RutaStgo', v: 1 }, S)), 'application/json'); }
+function exportBackup() { download(`apacheta-respaldo-${today()}.json`, JSON.stringify(Object.assign({ app: 'Apacheta', v: 1 }, S)), 'application/json'); }
 function importBackup(file) {
   if (!file) return;
   const fr = new FileReader();
   fr.onload = () => {
     try {
       const js = JSON.parse(fr.result);
-      if (js.app !== 'RutaStgo') throw new Error('x');
+      if (js.app !== 'Apacheta' && js.app !== 'Rut' + 'aStgo') throw new Error('x');
       for (const k of Object.keys(js.fav || {})) S.fav[k] = true;
       for (const [k, v] of Object.entries(js.done || {})) S.done[k] = [...new Set([...(S.done[k] || []), ...v])];
       for (const [k, v] of Object.entries(js.reviews || {})) { const have = new Set((S.reviews[k] || []).map(x => x.at)); S.reviews[k] = [...(S.reviews[k] || []), ...v.filter(x => !have.has(x.at))]; }
@@ -1282,7 +1283,7 @@ document.addEventListener('click', async e => {
       else { stopNavUI(); location.hash = '#/ruta/' + cur.id; }
       break;
     case 'navstop2': closeSheet(); navFinish(); break;
-    case 'actgpx': { const a = S.acts.find(x => x.id === b.dataset.a); if (a) { const tr = byId[a.trail]; download(`rutastgo-${slug(tr ? tr.name : 'recorrido')}-${new Date(a.start).toISOString().slice(0, 10)}.gpx`, gpx((tr ? tr.name : 'Recorrido') + ' (grabado)', a.pts), 'application/gpx+xml'); } break; }
+    case 'actgpx': { const a = S.acts.find(x => x.id === b.dataset.a); if (a) { const tr = byId[a.trail]; download(`apacheta-${slug(tr ? tr.name : 'recorrido')}-${new Date(a.start).toISOString().slice(0, 10)}.gpx`, gpx((tr ? tr.name : 'Recorrido') + ' (grabado)', a.pts), 'application/gpx+xml'); } break; }
     case 'actdel': sheet(`<h2>¿Borrar este recorrido?</h2><p class="muted">No se puede deshacer.</p><div class="foot"><button class="btn" data-act="close">Cancelar</button><button class="btn danger" data-act="actdel2" data-a="${b.dataset.a}">Borrar</button></div>`); break;
     case 'actdel2': S.acts = S.acts.filter(x => x.id !== b.dataset.a); save(); closeSheet(); route(); break;
     case 'export': exportBackup(); break;
@@ -1356,7 +1357,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!ctl) { ctl = navigator.serviceWorker.controller; return; } // primera instalación: nada que recargar
-    if (safe()) doReload(); else { pending = true; toast('Hay una versión nueva de RutaStgo: se aplicará al terminar'); }
+    if (safe()) doReload(); else { pending = true; toast('Hay una versión nueva de Apacheta: se aplicará al terminar'); }
   });
   addEventListener('hashchange', () => { if (pending && safe()) doReload(); });
 }
