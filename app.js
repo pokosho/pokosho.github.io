@@ -1110,7 +1110,8 @@ function navFinish() {
     <p>${esc(t.name)} · ${fKm(saved ? S.acts[0].km : 0)} · ${fDur(secs / 60)}</p>
     ${up.map(([b, , l]) => `<p class="newb" style="--c:${b.c}">${ic(b.i)}<b>¡Nuevo logro! ${b.n}: ${MEDAL[l]}</b></p>`).join('')}
     <p class="muted small">${saved ? 'Quedó guardada en Actividad. Puedes exportarla como GPX.' : 'No se registraron puntos suficientes para guardar el recorrido.'}</p>
-    <div class="foot">${saved ? `<button class="btn" data-act="actgpx" data-a="${S.acts[0].id}">${ic('download')}GPX</button>` : ''}<button class="btn primary" data-act="review2" data-id="${t.id}">Escribir reseña</button><button class="btn" data-act="close">Cerrar</button></div>`);
+    ${reached ? `<button class="btn primary" data-act="share2" data-id="${t.id}" style="width:100%;justify-content:center">${ic('share')}Compartir imagen de la ruta</button>` : ''}
+    <div class="foot">${saved ? `<button class="btn" data-act="actgpx" data-a="${S.acts[0].id}">${ic('download')}GPX</button>` : ''}<button class="btn ${reached ? '' : 'primary'}" data-act="review2" data-id="${t.id}">Escribir reseña</button><button class="btn" data-act="close">Cerrar</button></div>`);
   location.hash = '#/ruta/' + t.id;
 }
 function stopNavUI() {
@@ -1478,6 +1479,7 @@ document.addEventListener('click', async e => {
     case 'offline': offline(t); break;
     case 'review': reviewSheet(t.id); break;
     case 'review2': reviewSheet(b.dataset.id); break;
+    case 'share2': shareSheet(byId[b.dataset.id]); break;
     case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before)) toast('¡Bien! Marcada como completada'); break; }
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
