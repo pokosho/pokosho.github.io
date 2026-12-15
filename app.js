@@ -717,7 +717,7 @@ function weekendHTML() {
   if (!W.length) return '';
   const reg = (S.prefs && S.prefs.reg) || 'Metropolitana';
   const seen = new Set(S.prefs ? forYou().map(t => t.id) : []); // sin repetir lo que ya muestra «Para ti»
-  const L = T.filter(t => t.region === reg && !seen.has(t.id) && W.every(x => { const a = alertsFor(t, x.i); return a && a.lv === 0; }))
+  const L = T.filter(t => t.region === reg && !seen.has(t.id) && (!S.prefs || t.diff <= LVL[S.prefs.lvl || 2].max) && W.every(x => { const a = alertsFor(t, x.i); return a && a.lv === 0; }))
     .sort((a, b) => isDone(a.id) - isDone(b.id) || (!!b.photos.length - !!a.photos.length) || (!!b.classic - !!a.classic) || a.diff - b.diff).slice(0, 10);
   if (L.length < 3) return '';
   const dn = x => new Date(x.d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric' });
