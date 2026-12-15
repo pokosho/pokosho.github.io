@@ -3,3 +3,4 @@ data/weather.json
 # páginas para compartir: las genera .github/scripts/pages.py al publicar
 r/
 parque/
+__pycache__/
