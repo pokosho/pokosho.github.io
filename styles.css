@@ -424,3 +424,6 @@ textarea{min-height:90px;resize:vertical}
 .f2{display:flex;align-items:center;gap:10px;margin:10px 0}
 .f2 .f{width:auto}
 .pmsg{white-space:pre-line;margin-top:10px;overflow-wrap:anywhere}
+.goal{margin-bottom:12px;border:2px solid var(--brand);background:var(--brandsoft)}
+.goal .gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.goal .gh b{font-size:17px}

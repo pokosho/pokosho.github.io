@@ -656,7 +656,7 @@ function forYou() {
 }
 const prefChips = () => PREF_ACTS.map(k => `<button class="chip ${S.prefs && S.prefs.acts.includes(k) ? 'on' : ''}" data-act="pref" data-k="${k}" aria-pressed="${!!(S.prefs && S.prefs.acts.includes(k))}" style="--c:${ACTC[k][1]}">${ic(ACTC[k][0])}${ACTC[k][2]}</button>`).join('');
 function forYouHTML() {
-  if (!S.prefs) return `<div class="box pick"><b>¿Qué te gusta hacer?</b><p class="small muted">Elige y te armamos un inicio con rutas para ti.</p><div class="chips wrap">${prefChips()}</div></div>`;
+  if (!S.prefs) return `<div class="box pick"><b>¿Qué te gusta hacer?</b><p class="small muted">Elige y te armamos un inicio con rutas para ti. Todo es gratis y sin cuenta: navegación, mapas sin señal, GPX y avisos.</p><div class="chips wrap">${prefChips()}</div></div>`;
   const L = forYou(), P = S.prefs;
   return `<div class="secth"><h2>Para ti</h2><button class="lnk" data-act="prefs">${ic('filter')}Ajustar</button></div>
   ${L.length ? `<p class="small muted secs">${LVL[P.lvl || 2].n} · ${P.reg ? esc(P.reg) : 'todo Chile'} · las con mejor clima primero</p><div class="rail" role="list">${L.map(rcard).join('')}</div>` : `<p class="muted small">No hay rutas con esos gustos${P.reg ? ' en ' + esc(P.reg) : ''}. <button class="lnk" data-act="prefs">Ajusta tus gustos</button></p>`}`;
@@ -1024,6 +1024,9 @@ function vNav() {
   NAV.tick = setInterval(navTick, 1000);
   if (!vNav.bound) { vNav.bound = true; map.on('dragstart', () => { if (NAV) NAV.follow = false; }); }
 }
+// pitido corto para los avisos de navegación (la pantalla puede ir en el bolsillo)
+function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .35); o.onended = () => a.close(); } catch (e) { /* sin audio */ } }
+const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) { /* sin vibración */ } };
 function onPos(p) {
   if (!NAV) return;
   const c = p.coords, here = [c.latitude, c.longitude], t = NAV.t;
@@ -1035,6 +1038,10 @@ function onPos(p) {
   const off = nr.d > Math.max(60, c.accuracy * 1.2);
   $('#nvOff').hidden = !off;
   if (off) $('#nvOff').textContent = `Estás a ${fM(nr.d)} de la ruta`;
+  // aviso al salirse (como las alertas de desvío que otras apps cobran), sin repetir más de una vez por minuto
+  if (off && !NAV.wasOff && Date.now() - (NAV.alertAt || 0) > 60e3) { NAV.alertAt = Date.now(); buzz([300, 150, 300]); beep(); }
+  NAV.wasOff = off;
+  if (!off && nr.s > t.len - 60 && !NAV.reached) { buzz(200); toast(`¡Llegaste a la ${endName(t)}!`); }
   if (!off && nr.s > t.len - 60) NAV.reached = true;
   const rem = t.type === 'out' && NAV.reached ? nr.s : t.len - nr.s;
   $('#nvRem').textContent = fKm(rem / 1000).replace(' km', '') + ' km';
@@ -1156,7 +1163,13 @@ function vActivity() {
   const pct = Math.round(cd.length / CERROS.length * 100);
   const V = bVals(), got = BADGES.reduce((a, b, k) => a + lvlOf(b, V[k]), 0);
   const ch = COLS.map(c => { const L = colList(c), d = L.filter(t => isDone(t.id)).length; return { c, n: L.length, d }; }).filter(x => x.n >= 3).sort((a, b) => b.d / b.n - a.d / a.n || a.n - b.n);
+  const mo = new Set([...Object.values(S.done).flat().map(d => String(d).slice(0, 7)), ...S.acts.map(a => new Date(a.start).toISOString().slice(0, 7))]);
+  const ym = today().slice(0, 7), nMes = Object.values(S.done).flat().filter(d => String(d).startsWith(ym)).length, GOAL = 4;
+  let streak = 0; for (let d = new Date(), k = 0; k < 120; k++, d.setDate(0)) { const m = isoD(d).slice(0, 7); if (mo.has(m)) streak++; else if (k) break; }
+  const mesN = new Date().toLocaleDateString('es-CL', { month: 'long' });
   panel.innerHTML = `<h1>Actividad</h1><p class="lead">Marca como hechas las rutas que completes (o grábalas con Navegar) y ve subiendo de nivel.</p>
+  <div class="box goal"><div class="gh"><b>Meta de ${mesN}: ${GOAL} salidas</b><span class="muted small">${streak ? `${streak} ${streak === 1 ? 'mes' : 'meses seguidos'} saliendo` : 'Empieza tu racha'}</span></div>
+  <div class="meter"><i style="width:${Math.min(100, nMes / GOAL * 100)}%"></i></div><span class="small ${nMes >= GOAL ? '' : 'muted'}">${nMes >= GOAL ? `¡Cumpliste la meta del mes con ${nMes} salidas!` : `${nMes} de ${GOAL}: una salida por semana y la cumples.`}</span></div>
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
   <div class="secth"><h2>Logros</h2><span class="muted small">${got} de ${BADGES.length * 3} medallas</span></div>
   <div class="bdgs">${BADGES.map((b, k) => badgeHTML(b, V[k])).join('')}</div>
