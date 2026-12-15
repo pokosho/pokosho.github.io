@@ -681,6 +681,13 @@ function weekendHTML() {
   return `<div class="secth"><h2>Buen clima este finde</h2></div>
   <p class="small muted secs">Sin alertas el ${W.map(dn).join(' y el ')} · ${esc(reg)}</p><div class="rail" role="list">${L.map(rcard).join('')}</div>`;
 }
+// «Eventos esta semana» en el inicio (los eventos son de la Región Metropolitana)
+function evSoonHTML() {
+  if (S.prefs && S.prefs.reg && S.prefs.reg !== 'Metropolitana') return '';
+  const d7 = isoD(new Date(Date.now() + 7 * 864e5));
+  const L = evAll().filter(e => e.date <= d7).sort((a, b) => !!a.rec - !!b.rec).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
+  return L.length ? `<div class="secth"><h2>Eventos esta semana</h2><a class="lnk" href="#/noticias">Ver todos${ic('next')}</a></div><div class="evl">${L.map(evCard).join('')}</div>` : '';
+}
 function prefsSheet() {
   const P = S.prefs || (S.prefs = { acts: [], lvl: 2, reg: 'Metropolitana' });
   sheet(`<h2>Tus gustos</h2><p class="muted small">Con esto armamos «Para ti» en el inicio. Queda solo en este dispositivo.</p>
@@ -717,7 +724,7 @@ function vExplore() {
   ${F.q ? '' : forYouHTML() + `<div id="wkd">${weekendHTML()}</div>`}
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
   ${installHint()}
-  ${F.q ? '' : colsHTML()}
+  ${F.q ? '' : colsHTML() + evSoonHTML()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago, 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
   <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}${nearTxt()}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
