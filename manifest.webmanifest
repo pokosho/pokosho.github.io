@@ -61,7 +61,7 @@
     },
     {
       "name": "Eventos deportivos",
-      "short_name": "Noticias",
+      "short_name": "Eventos",
       "url": "./#/noticias",
       "icons": [
         {

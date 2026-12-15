@@ -1346,7 +1346,7 @@ function vNews() {
   const months = new Map();
   list.forEach(e => { const k = e.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(e); });
   const chip = (k, n) => `<button class="chip ${EF.kind === k ? 'on' : ''}" data-evk="${k}">${n}</button>`;
-  panel.innerHTML = `<h1>Noticias y eventos</h1>
+  panel.innerHTML = `<h1>Eventos deportivos</h1>
   <p class="lead">Corridas, cicletadas y trail abiertos a todo público en la Región Metropolitana: fechas, lugar, distancias, precios e inscripción.</p>
   <div class="chips">${chip('all', 'Todos')}${chip('run', 'Running')}${chip('trail', 'Trail')}${chip('bike', 'Ciclismo')}
     <button class="chip ${EF.free ? 'on' : ''}" data-evf="free">Gratis</button><button class="chip ${EF.family ? 'on' : ''}" data-evf="family">${ic('people')}Familiar</button></div>
