@@ -642,9 +642,13 @@ function cover(photos, name, top, prof) {
 // Prefiere tu región (si la elegiste en «Para ti») y, con pronóstico cargado, las rutas sin alertas hoy.
 function heroDay() {
   const narrow = (L, f) => { const x = L.filter(f); return x.length ? x : L; };
-  let pool = T.filter(t => t.classic && t.photos.length);
+  let pool = T.filter(t => t.photos.length);
   if (S.prefs && S.prefs.reg) pool = narrow(pool, t => t.region === S.prefs.reg);
+  // con gustos elegidos: dentro de su nivel y, si se puede, de lo que le gusta hacer (antes salía una de 14 h a quien eligió «Intermedio»)
+  if (S.prefs) pool = narrow(pool, t => t.diff <= LVL[S.prefs.lvl || 2].max);
+  if (S.prefs && S.prefs.acts.length) pool = narrow(pool, t => S.prefs.acts.includes(catOf(t)));
   if (wxDays().length) pool = narrow(pool, t => wxLv(t) === 0);
+  const cl = pool.filter(t => t.classic); if (cl.length >= 7) pool = cl; // las clásicas, si alcanzan para no repetir en la semana
   const t = pool[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % pool.length];
   if (!t) return '';
   return `<a class="hero" href="#/ruta/${t.id}"><img src="${esc(t.photos[0].u)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
