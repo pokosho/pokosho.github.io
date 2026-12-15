@@ -109,7 +109,7 @@ const fillIcons = (root = document) => root.querySelectorAll('i[data-i]').forEac
 
 /* ================= estado local ================= */
 const KEY = 'rutastgo:v1';
-const defState = () => ({ fav: {}, done: {}, reviews: {}, acts: [], pace: 'normal', offline: {}, layer: 'topo' });
+const defState = () => ({ fav: {}, done: {}, reviews: {}, acts: [], pace: 'normal', offline: {}, layer: 'topo', seen: [] });
 let S = defState();
 try { S = Object.assign(defState(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No se pudo guardar en este dispositivo'); } };
@@ -676,6 +676,11 @@ function forYouHTML() {
   return `<div class="secth"><h2>Para ti</h2><button class="lnk" data-act="prefs">${ic('filter')}Ajustar</button></div>
   ${L.length ? `<p class="small muted secs">${LVL[P.lvl || 2].n} · ${P.reg ? esc(P.reg) : 'todo Chile'} · las con mejor clima primero</p><div class="rail" role="list">${L.map(rcard).join('')}</div>` : `<p class="muted small">No hay rutas con esos gustos${P.reg ? ' en ' + esc(P.reg) : ''}. <button class="lnk" data-act="prefs">Ajusta tus gustos</button></p>`}`;
 }
+// «Visto hace poco»: las últimas fichas que abriste, para volver a una que estabas mirando
+function recentHTML() {
+  const L = S.seen.map(id => byId[id]).filter(Boolean);
+  return L.length < 2 ? '' : `<div class="secth"><h2>Visto hace poco</h2></div><div class="rail" role="list">${L.map(t => rcard(t)).join('')}</div>`;
+}
 // «Buen clima este finde»: rutas de tu región sin ninguna alerta el próximo sábado y domingo
 function weekendHTML() {
   const W = wxDays().filter(x => [6, 0].includes(new Date(x.d + 'T12:00').getDay())).slice(0, 2);
@@ -729,7 +734,7 @@ function vExplore() {
   <h1 class="vh">Apacheta: rutas al aire libre en Chile</h1>
   ${heroDay()}
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
-  ${F.q ? '' : forYouHTML() + `<div id="wkd">${weekendHTML()}</div>`}
+  ${F.q ? '' : forYouHTML() + recentHTML() + `<div id="wkd">${weekendHTML()}</div>`}
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
   ${installHint()}
   ${F.q ? '' : colsHTML() + evSoonHTML()}
@@ -891,6 +896,7 @@ function nearHTML(t) {
 }
 function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
+  S.seen = [t.id, ...S.seen.filter(x => x !== t.id)].slice(0, 10); save();
   const off = S.offline[t.id], pk = PARK_OF[t.id];
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${t.name} ${t.comuna} Chile`);
   panel.innerHTML = `<div class="dpage" style="--c:${ACTC[catOf(t)][1]}">
