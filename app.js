@@ -946,7 +946,7 @@ function vTrail() {
     T.forEach(o => { if (o !== t) L.polyline(o.pts.map(p => [p[0], p[1]]), { color: '#d6245f', weight: 2, opacity: .3 }).addTo(ov); });
     drawTrail(map, t, sel);
   } else {
-    mini = makeMap('mini', { zoomControl: false });
+    mini = makeMap('mini', { zoomControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }); // sin animación: route() lo borra al cambiar de vista y Leaflet falla si está animando
     drawTrail(mini, t, L.layerGroup().addTo(mini));
   }
   profile($('#prof'), t);
@@ -997,7 +997,7 @@ function vPark() {
     PK.forEach(o => { if (o !== p) L.marker(o.c, { icon: parkIcon(), title: o.name, opacity: .55 }).on('click', () => { location.hash = '#/parque/' + o.id; }).addTo(ov); });
     draw(map, sel);
   } else {
-    mini = makeMap('mini', { zoomControl: false });
+    mini = makeMap('mini', { zoomControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }); // sin animación: route() lo borra al cambiar de vista y Leaflet falla si está animando
     draw(mini, L.layerGroup().addTo(mini));
   }
 }
