@@ -45,7 +45,6 @@ body[data-view=nav] .tabbar,body[data-view=nav] .top{display:none}
 
 @media (min-width:960px){
   .topnav{display:flex}
-  .topinfo{display:none}
   .tabbar{display:none!important}
   body{overflow:hidden}
   .shell{display:grid;grid-template-columns:460px minmax(0,1fr);height:100dvh}
@@ -447,6 +446,7 @@ textarea{min-height:90px;resize:vertical}
 .colp{margin-top:14px}
 .topinfo{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--muted)}
 .topinfo.on{color:var(--brand);background:var(--brandsoft)}
+@media (min-width:960px){.topinfo{display:none}} /* en escritorio «Acerca» ya está en el menú */
 .gobtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .gobtns .btn{padding:0 4px;font-size:13px;text-align:center;line-height:1.15}
 .gobtns .btn:first-child:nth-last-child(4){grid-column:1/-1}
