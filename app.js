@@ -778,18 +778,49 @@ async function storyImg(t) {
   g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineJoin = 'round'; g.stroke();
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
-async function shareSheet(t) {
+function shareSheet(t) { return shareImg(t.name, slug(t.name), () => storyImg(t), true); }
+async function shareImg(title, fname, make, link) {
   sheet(`<h2>Compartir</h2><div class="story"><div class="sk">Creando la imagen…</div></div>
-  <div class="foot"><button class="btn" data-act="sharelink">${ic('share')}Enviar enlace</button><button class="btn primary" id="shimg" disabled>${ic('download')}Compartir imagen</button></div>`);
-  const blob = await storyImg(t), s = $('#sheet');
+  <div class="foot">${link ? `<button class="btn" data-act="sharelink">${ic('share')}Enviar enlace</button>` : ''}<button class="btn primary" id="shimg" disabled>${ic('download')}Compartir imagen</button></div>`);
+  const blob = await make(), s = $('#sheet');
   if (s.hidden || !$('#shimg', s) || !blob) return;
-  const url = URL.createObjectURL(blob), file = new File([blob], `apacheta-${slug(t.name)}.png`, { type: 'image/png' });
-  $('.story', s).innerHTML = `<img src="${url}" alt="Imagen para historias de ${esc(t.name)}">`;
+  const url = URL.createObjectURL(blob), file = new File([blob], `apacheta-${fname}.png`, { type: 'image/png' });
+  $('.story', s).innerHTML = `<img src="${url}" alt="Imagen para historias: ${esc(title)}">`;
   const b = $('#shimg', s); b.disabled = false;
   b.onclick = async () => {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t.name }); } catch (e) { /* cancelado */ } }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); } catch (e) { /* cancelado */ } }
     else { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); toast('Imagen descargada'); }
   };
+}
+// «Tu año en Apacheta»: resumen para historias, con lo marcado como hecho este año
+function yearStats(y) {
+  let n = 0, km = 0, gain = 0; const per = {}, reg = new Set();
+  for (const [id, ds] of Object.entries(S.done)) {
+    const t = byId[id], k = t ? ds.filter(d => String(d).startsWith(y)).length : 0;
+    if (!k) continue;
+    n += k; km += k * t.km; gain += k * t.gain; per[id] = k; reg.add(t.region);
+  }
+  const ids = Object.keys(per), top = ids.sort((a, b) => per[b] - per[a])[0];
+  return { n, km, gain, rutas: ids.length, cumbres: ids.filter(id => isMtn(byId[id])).length, reg: reg.size, top: top && byId[top], topN: top ? per[top] : 0 };
+}
+async function yearImg(y, st) {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, '#f0436f'); gr.addColorStop(.65, '#a8174a'); gr.addColorStop(1, '#4a0a22'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(0, H);
+  [[0, 1560], [180, 1450], [330, 1520], [520, 1330], [700, 1480], [860, 1400], [1080, 1500], [1080, H]].forEach(([a, b]) => g.lineTo(a, b)); g.fill();
+  try { const lg = new Image(); lg.src = 'icons/logo.svg'; await lg.decode(); g.drawImage(lg, 64, 64, 100, 100); } catch (e) { /* sin logo */ }
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Apacheta', 186, 116);
+  g.textBaseline = 'alphabetic'; g.font = `850 210px ${FONT}`; g.fillText(`Mi ${y}`, 64, 440);
+  g.font = `700 56px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('al aire libre', 70, 520);
+  [[nf(st.n), st.n === 1 ? 'salida' : 'salidas'], [fKm(st.km), 'recorridos'], [fM(st.gain), 'de desnivel'], [nf(st.cumbres), st.cumbres === 1 ? 'cumbre' : 'cumbres'], [nf(st.rutas), st.rutas === 1 ? 'ruta distinta' : 'rutas distintas'], [nf(st.reg), st.reg === 1 ? 'región' : 'regiones']]
+    .forEach(([v, l], k) => { const x = 64 + (k % 2) * 500, yy = 720 + Math.floor(k / 2) * 230; g.fillStyle = '#fff'; g.font = `850 104px ${FONT}`; g.fillText(v, x, yy); g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 40px ${FONT}`; g.fillText(l, x, yy + 56); });
+  if (st.top) {
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 40px ${FONT}`; g.fillText(st.topN > 1 ? `Mi ruta favorita (${st.topN} veces)` : 'Una de mis rutas', 64, 1470);
+    g.fillStyle = '#fff'; g.font = `850 74px ${FONT}`; g.fillText(st.top.name.length > 24 ? st.top.name.slice(0, 23) + '…' : st.top.name, 64, 1556);
+  }
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 32px ${FONT}`; g.fillText('Apacheta: rutas al aire libre en Chile · pokosho.github.io', 64, 1872);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 // «Avisar a alguien»: tu plan y hora de regreso por WhatsApp, por si no das señales (AllTrails lo cobra)
 function planSheet(t) {
@@ -1213,6 +1244,7 @@ function vActivity() {
   panel.innerHTML = `<h1>Actividad</h1><p class="lead">Marca como hechas las rutas que completes (o grábalas con Navegar) y ve subiendo de nivel.</p>
   <div class="box goal"><div class="gh"><b>Meta de ${mesN}: ${GOAL} salidas</b><span class="muted small">${streak ? `${streak} ${streak === 1 ? 'mes' : 'meses seguidos'} saliendo` : 'Empieza tu racha'}</span></div>
   <div class="meter"><i style="width:${Math.min(100, nMes / GOAL * 100)}%"></i></div><span class="small ${nMes >= GOAL ? '' : 'muted'}">${nMes >= GOAL ? `¡Cumpliste la meta del mes con ${nMes} salidas!` : `${nMes} de ${GOAL}: una salida por semana y la cumples.`}</span></div>
+  ${(ys => ys.n ? `<button class="box gbox yr" data-act="year">${ic('star')}<span><b>Tu ${ym.slice(0, 4)} en Apacheta</b><br><span class="muted small">${nf(ys.n)} ${ys.n === 1 ? 'salida' : 'salidas'}, ${fKm(ys.km)} y ${fM(ys.gain)} de desnivel. Compártelo en tus historias.</span></span>${ic('next')}</button>` : '')(yearStats(ym.slice(0, 4)))}
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
   <div class="secth"><h2>Logros</h2><span class="muted small">${got} de ${BADGES.length * 3} medallas</span></div>
   <div class="bdgs">${BADGES.map((b, k) => badgeHTML(b, V[k])).join('')}</div>
@@ -1518,6 +1550,7 @@ document.addEventListener('click', async e => {
     case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before)) toast('¡Bien! Marcada como completada'); break; }
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
+    case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), false); break; }
     case 'sharelink': {
       const url = location.href;
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
