@@ -139,6 +139,15 @@ const tMin = t => Math.round(t.min * (PACE[S.pace] || 1) / 5) * 5;
 const fDur = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h${m ? ' ' + String(m).padStart(2, '0') : ''}` : `${m} min`; };
 const durOf = t => t.days ? t.days : fDur(tMin(t));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// dibujo del recorrido grabado (como las miniaturas de Strava): lat/lon a un cuadro de 56×56, sin mapa
+function trackSvg(P) {
+  if (P.length < 2) return '';
+  const k = Math.cos(P[0][0] * RAD), xs = P.map(p => p[1] * k), ys = P.map(p => -p[0]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), sc = 48 / Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0, 1e-6);
+  const ox = (56 - (Math.max(...xs) - x0) * sc) / 2, oy = (56 - (Math.max(...ys) - y0) * sc) / 2;
+  const L = P.map((p, i) => `${(ox + (xs[i] - x0) * sc).toFixed(1)},${(oy + (ys[i] - y0) * sc).toFixed(1)}`).join(' ');
+  return `<svg class="trk" viewBox="0 0 56 56" aria-hidden="true"><polyline points="${L}"/></svg>`;
+}
 const fDate = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const isDesk = () => matchMedia('(min-width:960px)').matches;
 const myRating = id => { const r = (S.reviews[id] || []).filter(x => x.r); return r.length ? r.reduce((a, b) => a + b.r, 0) / r.length : 0; };
@@ -1320,7 +1329,7 @@ function vActivity() {
   <h2>Mis cumbres <span class="muted small">${cd.length} de ${CERROS.length} (${pct}%)</span></h2>
   <div class="peaks">${CERROS.slice().sort((a, b) => (a.summit || 0) - (b.summit || 0)).map(t => `<a class="peak ${isDone(t.id) ? 'done' : ''}" href="#/ruta/${t.id}"><span class="c">${isDone(t.id) ? ic('check') : ''}</span><span>${esc(t.name.replace(/^Cerro /, ''))}<br><span class="muted">${fM(t.summit)}</span></span></a>`).join('')}</div>
   <h2>Recorridos grabados</h2>
-  ${S.acts.length ? S.acts.map(a => { const t = byId[a.trail]; return `<div class="row"><div><b>${esc(t ? t.name : a.trail)}</b><br><span class="muted small">${new Date(a.start).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })} · ${fKm(a.km)} · ${fDur(a.secs / 60)} · +${nf(a.gain)} m</span></div><div class="btnrow"><button class="btn" data-act="actgpx" data-a="${a.id}" aria-label="Exportar GPX">${ic('download')}</button><button class="btn danger" data-act="actdel" data-a="${a.id}" aria-label="Borrar">${ic('trash')}</button></div></div>`; }).join('') : '<p class="muted">Usa Navegar → Grabar en cualquier ruta para registrar tu recorrido.</p>'}
+  ${S.acts.length ? S.acts.map(a => { const t = byId[a.trail]; return `<div class="row">${trackSvg(a.pts)}<div style="flex:1;min-width:0">${t ? `<a href="#/ruta/${t.id}"><b>${esc(t.name)}</b></a>` : `<b>${esc(a.trail)}</b>`}<br><span class="muted small">${fDate(isoD(new Date(a.start)))}, ${hm(new Date(a.start))} · ${fKm(a.km)} · ${fDur(a.secs / 60)} · +${nf(a.gain)} m</span></div><div class="btnrow"><button class="btn" data-act="actgpx" data-a="${a.id}" aria-label="Exportar GPX">${ic('download')}</button><button class="btn danger" data-act="actdel" data-a="${a.id}" aria-label="Borrar">${ic('trash')}</button></div></div>`; }).join('') : '<p class="muted">Usa Navegar → Grabar en cualquier ruta para registrar tu recorrido.</p>'}
   <h2>Ajustes</h2>
   <div class="box"><label for="pace"><b>Tu ritmo</b> <span class="muted small">(ajusta los tiempos estimados)</span></label>
     <select id="pace" class="f" style="margin-top:8px"><option value="lento" ${S.pace === 'lento' ? 'selected' : ''}>Tranquilo (+25%)</option><option value="normal" ${S.pace === 'normal' ? 'selected' : ''}>Normal</option><option value="rapido" ${S.pace === 'rapido' ? 'selected' : ''}>Rápido (−20%)</option></select>

@@ -455,3 +455,8 @@ textarea{min-height:90px;resize:vertical}
 .fit svg.i{flex:none;width:18px;height:18px;color:var(--d1)}
 .fit.up svg.i{color:var(--d3)}
 .fit a{color:var(--ink);font-weight:700}
+.trk{flex:none;width:56px;height:56px;border-radius:12px;background:var(--soft)}
+.trk polyline{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.row a{color:var(--ink);text-decoration:none}
+.row .btnrow{flex:none;flex-wrap:nowrap;gap:6px}
+.row .btnrow .btn{width:42px;height:42px;padding:0}
