@@ -1138,7 +1138,9 @@ function onPos(p) {
   if (!off && nr.s > t.len - 60) NAV.reached = true;
   const rem = t.type === 'out' && NAV.reached ? nr.s : t.len - nr.s;
   $('#nvRem').textContent = fKm(rem / 1000).replace(' km', '') + ' km';
-  $('#nvRemL').textContent = NAV.reached && t.type === 'out' ? 'Al inicio' : `A la ${t.kind === 'cerro' ? 'cumbre' : 'meta'}`;
+  // hora de llegada: en ida y vuelta, ~60 % del tiempo es la subida y ~40 % la bajada
+  const eta = new Date(Date.now() + tMin(t) * 6e4 * (t.type === 'out' ? (NAV.reached ? .4 : .6) : 1) * rem / t.len);
+  $('#nvRemL').textContent = `${NAV.reached && t.type === 'out' ? 'Al inicio' : `A la ${t.kind === 'cerro' ? 'cumbre' : 'meta'}`} · ${hm(eta)}`;
   const alt = c.altitude != null ? c.altitude : pointAt(t, nr.s)[2];
   $('#nvAlt').textContent = nf(alt) + ' m';
   $('#nvAcc').textContent = '±' + nf(c.accuracy) + ' m';
