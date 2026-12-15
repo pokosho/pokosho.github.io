@@ -11,15 +11,94 @@
   "orientation": "portrait-primary",
   "background_color": "#eef3f6",
   "theme_color": "#d6245f",
-  "categories": ["sports", "travel", "navigation", "health"],
+  "categories": [
+    "sports",
+    "travel",
+    "navigation",
+    "health"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Explorar rutas", "short_name": "Explorar", "url": "./#/", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Mapa", "url": "./#/mapa", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Eventos deportivos", "short_name": "Noticias", "url": "./#/noticias", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Explorar rutas",
+      "short_name": "Explorar",
+      "url": "./#/",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Mapa",
+      "url": "./#/mapa",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Eventos deportivos",
+      "short_name": "Noticias",
+      "url": "./#/noticias",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/shots/inicio.jpg",
+      "sizes": "1000x2200",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Inicio con la ruta del día y rutas con buen clima"
+    },
+    {
+      "src": "icons/shots/ruta.jpg",
+      "sizes": "1000x2200",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ficha de ruta con distancia, desnivel, tiempo y navegación"
+    },
+    {
+      "src": "icons/shots/col.jpg",
+      "sizes": "1000x2200",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Colecciones como Cascadas y lagunas"
+    },
+    {
+      "src": "icons/shots/mapa.jpg",
+      "sizes": "1000x2200",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Mapa con rutas de todo Chile"
+    }
   ]
 }

@@ -454,7 +454,7 @@ function drawOverview(list, fit) {
     }
   }
   if (fit && list.length) {
-    const core = list.filter(t => t.zone !== 'Cordillera de la Costa');
+    const core = list.filter(t => t.zone !== 'Cordillera de la Costa' && t.start[1] > -80); // sin Rapa Nui: si no, el encuadre es casi todo océano
     map.invalidateSize();
     map.fitBounds(L.latLngBounds((core.length ? core : list).map(t => t.start)).pad(.12), { maxZoom: 13 });
   }
@@ -504,7 +504,7 @@ function drawParks(list, fit) {
       .on('click', () => pickPark(p.id)).addTo(ov);
   });
   if (fit && list.length) {
-    const core = list.filter(p => p.zone !== 'Cordillera de la Costa');
+    const core = list.filter(p => p.zone !== 'Cordillera de la Costa' && p.c[1] > -80); // sin Rapa Nui
     map.invalidateSize();
     map.fitBounds(L.latLngBounds((core.length ? core : list).map(p => p.c)).pad(.12), { maxZoom: 13 });
   }
