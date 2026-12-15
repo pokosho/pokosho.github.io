@@ -118,8 +118,8 @@ ul.bul li{margin:4px 0}
 .tagc{display:inline-flex;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--brandsoft);color:var(--brand2)}
 .dark .tagc{color:var(--brand)}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.fav{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:grid;place-items:center;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.fav.on{color:var(--brand)}
+.fav{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:grid;place-items:center;color:#10243a;box-shadow:0 2px 8px rgba(0,0,0,.18)} /* el círculo es blanco también en modo oscuro: ícono de color fijo */
+.fav.on{color:#c81d58}
 .fav.on svg{fill:currentColor}
 .empty{padding:28px 10px;text-align:center;color:var(--muted)}
 
@@ -212,6 +212,7 @@ textarea{min-height:90px;resize:vertical}
 .mapcard .card>div:not(.thumb),.mcl .card>div:not(.thumb){padding:0}
 .mapcard .card h3,.mcl .card h3{font-size:16px;padding-right:34px}
 .mapcard .fav,.mcl .fav{background:transparent;box-shadow:none;color:var(--muted)}
+.mapcard .fav.on,.mcl .fav.on{color:var(--brand)}
 .mcl{display:grid;gap:8px;max-height:52vh;overflow:auto;background:var(--bg);border-radius:18px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .mcl .card{box-shadow:none}
 .mch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 0 8px}

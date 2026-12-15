@@ -960,7 +960,7 @@ function vTrail() {
   <div class="mini" id="mini"></div>
   ${sh('trend', 'Perfil de elevación')}
   <div class="prof" id="prof"><span class="readout" id="ro">Toca o pasa el cursor</span><svg role="img" aria-label="Perfil de elevación de la ida"></svg></div>
-  <p class="src" style="margin-top:6px">Perfil del tramo de ida (${fKm(t.oneKm)}). Tiempo con ritmo “${S.pace}”; cámbialo en Actividad.</p>
+  <p class="src" style="margin-top:6px">Perfil del tramo de ida (${fKm(t.oneKm)}). Tiempo con ritmo «${S.pace}»; cámbialo en Actividad.</p>
   ${sh('info', 'Cómo es')}
   <p>${esc(t.desc)}</p>
   ${t.tags.length ? `<div class="badges">${t.tags.map(g => `<span class="pill">${esc(TAGS[g] || g)}</span>`).join('')}</div>` : ''}
@@ -1590,7 +1590,7 @@ document.addEventListener('click', async e => {
   if (favB) {
     e.preventDefault(); e.stopPropagation();
     const id = favB.dataset.fav; if (S.fav[id]) delete S.fav[id]; else S.fav[id] = true; save();
-    toast(S.fav[id] ? 'Guardada en “Quiero ir”' : 'Quitada de guardados');
+    toast(S.fav[id] ? 'Guardada en «Quiero ir»' : 'Quitada de guardados');
     if (view === 'guardados') route(); else { favB.classList.toggle('on', !!S.fav[id]); if (favB.classList.contains('act')) favB.innerHTML = ic('heart') + (S.fav[id] ? 'Guardado' : 'Guardar'); }
     return;
   }
