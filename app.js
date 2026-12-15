@@ -769,7 +769,7 @@ async function storyImg(t) {
   for (const w of words) { const l = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(l).width > W - 128) lines.push(w); else if (lines.length) lines[lines.length - 1] = l; else lines.push(w); }
   const L = lines.slice(0, 2); L.forEach((l, k) => g.fillText(l, 64, 1530 - (L.length - 1 - k) * 112));
   const top = 1530 - (L.length - 1) * 112 - 100;
-  const pill = (txt, x, bg, fg) => { g.font = `800 38px ${FONT}`; const w = g.measureText(txt).width + 52; g.fillStyle = bg; g.beginPath(); g.roundRect(x, top - 52, w, 66, 33); g.fill(); g.fillStyle = fg; g.fillText(txt, x + 26, top - 6); return x + w + 14; };
+  const pill = (txt, x, bg, fg) => { g.font = `800 38px ${FONT}`; const w = g.measureText(txt).width + 52; g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, top - 52, w, 66, 33) : g.rect(x, top - 52, w, 66); g.fill(); g.fillStyle = fg; g.fillText(txt, x + 26, top - 6); return x + w + 14; };
   let x = pill(DIFF[t.diff].n, 64, DIFF[t.diff].hex, '#fff');
   const dn = S.done[t.id]; if (dn && dn.length) pill(`¡Lo hice! · ${fDate(dn[dn.length - 1])}`, x, '#fff', '#10243a');
   const pr = t.prof, mn = Math.min(...pr), mx = Math.max(...pr), y1 = top - 110, h = 230;
@@ -1205,7 +1205,7 @@ function vActivity() {
   const pct = Math.round(cd.length / CERROS.length * 100);
   const V = bVals(), got = BADGES.reduce((a, b, k) => a + lvlOf(b, V[k]), 0);
   const ch = COLS.map(c => { const L = colList(c), d = L.filter(t => isDone(t.id)).length; return { c, n: L.length, d }; }).filter(x => x.n >= 3).sort((a, b) => b.d / b.n - a.d / a.n || a.n - b.n);
-  const mo = new Set([...Object.values(S.done).flat().map(d => String(d).slice(0, 7)), ...S.acts.map(a => new Date(a.start).toISOString().slice(0, 7))]);
+  const mo = new Set([...Object.values(S.done).flat().map(d => String(d).slice(0, 7)), ...S.acts.map(a => isoD(new Date(a.start)).slice(0, 7))]);
   const ym = today().slice(0, 7), nMes = Object.values(S.done).flat().filter(d => String(d).startsWith(ym)).length, GOAL = 4;
   let streak = 0; for (let d = new Date(), k = 0; k < 120; k++, d.setDate(0)) { const m = isoD(d).slice(0, 7); if (mo.has(m)) streak++; else if (k) break; }
   const mesN = new Date().toLocaleDateString('es-CL', { month: 'long' });
