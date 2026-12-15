@@ -433,3 +433,11 @@ textarea{min-height:90px;resize:vertical}
 .free{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
 .free>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:var(--soft)}
 .free svg.i{color:var(--brand);width:22px;height:22px}
+.pack{display:grid;gap:2px;padding:6px 10px}
+.pack label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.pack label+label{border-top:1px solid var(--line)}
+.pack input{width:20px;height:20px;margin-top:2px;accent-color:var(--brand);flex:none}
+.pack span{display:grid;grid-template-columns:auto 1fr;column-gap:8px}
+.pack span svg.i{color:var(--brand);grid-row:span 2}
+.pack small{grid-column:2}
+.pack input:checked+span b{text-decoration:line-through;opacity:.6}

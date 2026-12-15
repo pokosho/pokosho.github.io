@@ -812,6 +812,25 @@ function planSheet(t) {
     $('#pcopy', s).addEventListener('click', async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch (e) { toast('No se pudo copiar'); } });
   });
 }
+// «Qué llevar»: lista armada con la duración, altura, tipo y etiquetas de la ruta
+function packHTML(t) {
+  const m = tMin(t), top = t.summit || t.maxEle, g = new Set(t.tags), wheel = ['bike', 'mtb', 'gravel'].includes(t.act);
+  const L = [
+    ['drop', 'Agua', t.water || ''],
+    ['sun', 'Bloqueador, gorro y lentes de sol', 'El sol de Chile quema rápido, sobre todo en altura.'],
+    ['nav', 'Teléfono cargado y batería extra', 'Descarga el mapa offline antes de salir.'],
+    m >= 150 && ['leaf', 'Comida', 'Algo salado y algo dulce para el camino.'],
+    (top >= 1500 || g.has('alta-montaña')) && ['wind', 'Capas de abrigo y cortaviento', `Arriba (${fM(top)}) hace más frío y viento que en la base.`],
+    (m >= 240 || t.days) && ['clock', 'Linterna frontal', 'Por si la vuelta se alarga y oscurece.'],
+    t.act === 'trek' && t.gain >= 700 && ['trend', 'Bastones', `Ayudan en la bajada de ${fM(t.gain)}.`],
+    t.act === 'trek' && t.diff >= 3 && ['plus', 'Botiquín', 'Vendas, parches para ampollas y analgésico.'],
+    (g.has('glaciar') || g.has('alta-montaña')) && ['snow', 'Equipo para nieve', 'Si hay nieve: crampones o grampones. Pregunta antes de ir.'],
+    wheel && ['bike', 'Casco y kit de pinchazos', 'Cámara o tarugos, bombín y desatornillador.'],
+    t.days && ['tree', 'Carpa y saco de dormir', 'Revisa dónde está permitido acampar.'],
+    (g.has('laguna') || g.has('costa') || g.has('cascada')) && ['drop', 'Traje de baño y toalla', 'Por si te dan ganas de mojarte.'],
+  ].filter(Boolean);
+  return `${sh('check', 'Qué llevar')}<div class="box pack">${L.map(([i, n, d]) => `<label><input type="checkbox"><span>${ic(i)}<b>${n}</b>${d ? `<small class="muted">${esc(d)}</small>` : ''}</span></label>`).join('')}</div>`;
+}
 // «Cerca de aquí»: las rutas que parten más cerca de esta, para seguir explorando la zona
 function nearHTML(t) {
   const L = T.filter(o => o !== t).map(o => [o, hav(t.start, o.start)]).filter(([, d]) => d < 60e3).sort((a, b) => a[1] - b[1]).slice(0, 10);
@@ -859,6 +878,7 @@ function vTrail() {
   <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
   ${sh('cal', 'Cuándo ir')}
   <div class="box"><dl class="kv">${kv('Mejor época', t.season)}${kv('Agua', t.water)}</dl></div>
+  ${packHTML(t)}
   ${t.tips.length ? `${sh('check', 'Consejos')}<div class="box"><ul class="bul">${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${t.warn.length ? `${sh('alert', 'Precauciones')}<div class="box warnbox"><ul class="bul">${t.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${sh('star', 'Valoraciones y reseñas')}
