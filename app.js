@@ -317,7 +317,7 @@ function cityWx() {
   return `<div class="wdays">${days}</div>
   <div class="wsum small"><span class="wxb l0">${ic('shield')}${cnt[0]} buen día</span><span class="wxb l1">${ic('alert')}${cnt[1]} precaución</span><span class="wxb l2">${ic('alert')}${cnt[2]} no recomendadas</span>
   <span class="muted">· ${esc(dayName(sel.d, wxDay))}</span></div>
-  <div class="wupd small ${Date.now() - WXB.at > WX_OLD ? 'old' : ''}">${ic('clock')}<span>Actualizado ${agoTxt(WXB.at)} (${new Date(WXB.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })})${Date.now() - WXB.at > WX_OLD ? ' · sin conexión, se renovará al volver la señal' : ' · se renueva solo cada 30 min'}</span><button class="wref" data-act="wxnow" aria-label="Actualizar el clima ahora" title="Actualizar ahora">${ic('refresh')}</button></div>`;
+  <div class="wupd small ${Date.now() - WXB.at > WX_OLD ? 'old' : ''}">${ic('clock')}<span>Actualizado ${agoTxt(WXB.at)} (${hm(new Date(WXB.at))})${Date.now() - WXB.at > WX_OLD ? ' · sin conexión, se renovará al volver la señal' : ' · se renueva solo cada 30 min'}</span><button class="wref" data-act="wxnow" aria-label="Actualizar el clima ahora" title="Actualizar ahora">${ic('refresh')}</button></div>`;
 }
 
 /* ================= miniatura SVG ================= */
