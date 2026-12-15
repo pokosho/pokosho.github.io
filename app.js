@@ -1264,6 +1264,8 @@ function vActivity() {
   <h2>Ajustes</h2>
   <div class="box"><label for="pace"><b>Tu ritmo</b> <span class="muted small">(ajusta los tiempos estimados)</span></label>
     <select id="pace" class="f" style="margin-top:8px"><option value="lento" ${S.pace === 'lento' ? 'selected' : ''}>Tranquilo (+25%)</option><option value="normal" ${S.pace === 'normal' ? 'selected' : ''}>Normal</option><option value="rapido" ${S.pace === 'rapido' ? 'selected' : ''}>Rápido (−20%)</option></select>
+    <h3>Tema</h3><p class="small muted">Al sol, el modo claro se lee mejor.</p>
+    <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, n]) => `<button class="chip ${(S.theme || 'auto') === k ? 'on' : ''}" data-act="theme" data-k="${k}">${n}</button>`).join('')}</div>
     <h3>Respaldo</h3><p class="small muted">Exporta tus guardados, reseñas y recorridos para pasarlos del computador al celular o viceversa.</p>
     <div class="btnrow"><button class="btn" data-act="export">${ic('download')}Exportar respaldo</button><label class="btn">${ic('upload')}Importar respaldo<input type="file" id="imp" accept="application/json,.json" hidden></label><button class="btn danger" data-act="wipe">${ic('trash')}Borrar todo</button></div>
   </div>`;
@@ -1557,6 +1559,7 @@ document.addEventListener('click', async e => {
     case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before, t)) toast('¡Bien! Marcada como completada'); break; }
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
+    case 'theme': S.theme = b.dataset.k; save(); if (window.setTheme) window.setTheme(S.theme); route(); break;
     case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), false); break; }
     case 'sharelink': {
       const url = location.href;

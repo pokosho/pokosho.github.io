@@ -1,5 +1,5 @@
 :root{
-  color-scheme:light dark;
+  color-scheme:light;
   --bg:#eef3f6;--card:#ffffff;--ink:#10243a;--muted:#536677;--line:#dbe4ea;--soft:#e3ebf0;
   --brand:#d6245f;--brand2:#a8174a;--brandsoft:#fde4ec;--onbrand:#fff;
   --d1:#1f9d55;--d2:#2f6fde;--d3:#e8710a;--d4:#22262b;
@@ -8,11 +8,12 @@
   --top:56px;--tab:62px;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){:root{
+:root.dark{
+  color-scheme:dark;
   --bg:#0c1722;--card:#13212f;--ink:#eaf1f7;--muted:#93a4b5;--line:#223447;--soft:#1a2a3a;
   --brand:#ff5a8c;--brand2:#ff8fb1;--brandsoft:#3b1427;--onbrand:#1a0710;
   --d1:#3cc47a;--d2:#5b93ff;--d3:#ff9a3d;--d4:#e9ecef;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.35);
-}}
+}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
@@ -115,7 +116,7 @@ ul.bul li{margin:4px 0}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px 2px 8px;background:var(--soft)}
 .pill .dot{width:9px;height:9px;border-radius:50%}
 .tagc{display:inline-flex;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--brandsoft);color:var(--brand2)}
-@media (prefers-color-scheme:dark){.tagc{color:var(--brand)}}
+.dark .tagc{color:var(--brand)}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .fav{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:grid;place-items:center;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .fav.on{color:var(--brand)}
@@ -276,14 +277,14 @@ textarea{min-height:90px;resize:vertical}
 .wxb.l0{background:#e3f5ea;color:#13693a}
 .wxb.l1{background:#fff1d6;color:#8a4b00}
 .wxb.l2{background:#fde2e0;color:#a5221a}
-@media (prefers-color-scheme:dark){.wxb.l0{background:#10301f;color:#7fe0a6}.wxb.l1{background:#3a2a0c;color:#ffc56b}.wxb.l2{background:#3d1512;color:#ff9b92}}
+.dark .wxb.l0{background:#10301f;color:#7fe0a6}.dark .wxb.l1{background:#3a2a0c;color:#ffc56b}.dark .wxb.l2{background:#3d1512;color:#ff9b92}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 .tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 8px;border-radius:18px;border:2px solid transparent;background:var(--card);color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s,background .15s}
 .tile svg.i{width:46px;height:46px;padding:11px;border-radius:15px;background:var(--c);color:#fff;stroke-width:2.2;margin-bottom:2px}
 .tile b{font-size:13.5px;line-height:1.15;font-weight:800}
 .tile small{font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .tile.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--card))}
-@media (prefers-color-scheme:dark){.tile[style*="10243a"] svg.i{background:#3b5470}}
+.dark .tile[style*="10243a"] svg.i{background:#3b5470}
 .citybox{padding:12px 12px 10px;margin-bottom:12px}
 .cbh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
 .cbh a{display:inline-flex;align-items:center;gap:4px;font-weight:700;text-decoration:none}
@@ -326,7 +327,7 @@ textarea{min-height:90px;resize:vertical}
 .evd{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--brandsoft);color:var(--brand2);border-radius:10px;height:62px}
 .evd b{font-size:24px;line-height:1}
 .evd small{font-weight:700;text-transform:uppercase;font-size:12px}
-@media (prefers-color-scheme:dark){.evd{color:var(--brand)}}
+.dark .evd{color:var(--brand)}
 .evb{display:flex;flex-direction:column;gap:2px}
 .evb .badges{margin-bottom:2px}
 .evb .tagc{align-items:center;gap:3px}
@@ -339,7 +340,7 @@ textarea{min-height:90px;resize:vertical}
 .evwx{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);margin-top:3px}
 .evwx svg.i{width:15px;height:15px;color:var(--brand)}
 .gfree{background:#e3f5ea;color:#13693a}
-@media (prefers-color-scheme:dark){.gfree{background:#10301f;color:#7fe0a6}}
+.dark .gfree{background:#10301f;color:#7fe0a6}
 .wupd{display:flex;align-items:center;gap:6px;margin:8px 4px 0;color:var(--muted);font-size:12.5px}
 .wupd>svg.i{width:14px;height:14px;flex:none}
 .wupd span{flex:1}

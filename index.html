@@ -24,6 +24,12 @@
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+// Tema: «auto» sigue al teléfono; «light»/«dark» lo fija la persona (Actividad → Ajustes)
+(() => { let t = 'auto'; try { t = JSON.parse(localStorage.getItem('rutastgo:v1') || '{}').theme || 'auto'; } catch (e) { /* sin almacenamiento */ }
+  const m = matchMedia('(prefers-color-scheme: dark)'), ap = () => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'auto' && m.matches));
+  ap(); m.addEventListener('change', ap); window.setTheme = x => { t = x; ap(); }; })();
+</script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
