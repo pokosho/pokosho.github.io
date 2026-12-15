@@ -798,6 +798,11 @@ function planSheet(t) {
     $('#pcopy', s).addEventListener('click', async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); } catch (e) { toast('No se pudo copiar'); } });
   });
 }
+// «Cerca de aquí»: las rutas que parten más cerca de esta, para seguir explorando la zona
+function nearHTML(t) {
+  const L = T.filter(o => o !== t).map(o => [o, hav(t.start, o.start)]).filter(([, d]) => d < 60e3).sort((a, b) => a[1] - b[1]).slice(0, 10);
+  return L.length ? `${sh('pin', 'Cerca de aquí')}<div class="rail" role="list">${L.map(([o]) => rcard(o)).join('')}</div>` : '';
+}
 function vTrail() {
   const t = cur, fav = S.fav[t.id], r = myRating(t.id), revs = S.reviews[t.id] || [];
   const off = S.offline[t.id], pk = PARK_OF[t.id];
@@ -827,6 +832,7 @@ function vTrail() {
   ${sh('info', 'Cómo es')}
   <p>${esc(t.desc)}</p>
   ${t.tags.length ? `<div class="badges">${t.tags.map(g => `<span class="pill">${esc(TAGS[g] || g)}</span>`).join('')}</div>` : ''}
+  ${(c => c.length ? `<div class="chips wrap incol">${c.map(x => `<a class="chip" href="#/coleccion/${x.id}" style="--c:${x.c}">${ic(x.i)}${x.n}</a>`).join('')}</div>` : '')(COLS.filter(c => c.f(t)))}
   ${galHTML(t.photos.slice(1), t.name)}
   ${pk ? `<a class="box gbox pkbox" href="#/parque/${pk.id}">${ic('leaf')}<span><b>Está en ${esc(pk.name)}</b><br><span class="muted small">Mira qué más hay en el parque${pk.rts.length === 2 ? ' y su otra ruta' : pk.rts.length > 2 ? ` y sus otras ${pk.rts.length - 1} rutas` : ''}.</span></span>${ic('next')}</a>` : ''}
   ${sh('sun', 'Clima y alertas, 7 días')}
@@ -847,6 +853,7 @@ function vTrail() {
   <div class="btnrow"><button class="btn primary" data-act="review">${ic('plus')}Escribir reseña</button>
     <button class="btn" data-act="done">${ic('check')}${isDone(t.id) ? 'Completado (' + S.done[t.id].length + ')' : 'Marcar completado'}</button></div>
   <div id="revs" style="margin-top:8px">${revs.length ? revs.slice().reverse().map(x => `<div class="review"><div>${stars(x.r)} <span class="muted small">${fDate(x.d)}</span></div>${x.c && x.c.length ? `<div class="badges" style="margin-top:6px">${x.c.map(c => `<span class="pill">${esc(c)}</span>`).join('')}</div>` : ''}${x.txt ? `<p style="margin:6px 0 0">${esc(x.txt)}</p>` : ''}</div>`).join('') : '<p class="muted small">Aún no escribes reseñas de esta ruta. Quedan guardadas solo en este dispositivo.</p>'}</div>
+  ${nearHTML(t)}
   ${sh('ext', 'Fuentes')}
   <p class="src">Trazado calculado sobre senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${t.osm ? ` (<a href="https://www.openstreetmap.org/relation/${t.osm}" target="_blank" rel="noopener">ruta OSM</a>)` : ''} con elevación SRTM. ${t.src.map(s => `Datos de referencia: <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> (CC BY-SA).`).join(' ')}${t.photos.length ? ` Fotos de ${phSrc(t.photos)} con licencias libres (autor y licencia en cada foto).` : ''} La ruta puede diferir del terreno: lleva siempre criterio, agua y abrigo.</p></div>`;
 

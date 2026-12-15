@@ -427,3 +427,6 @@ textarea{min-height:90px;resize:vertical}
 .goal{margin-bottom:12px;border:2px solid var(--brand);background:var(--brandsoft)}
 .goal .gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .goal .gh b{font-size:17px}
+.incol{margin-top:8px}
+.incol .chip{text-decoration:none;color:var(--ink)}
+.incol .chip svg.i{color:var(--c)}
