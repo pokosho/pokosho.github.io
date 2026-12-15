@@ -1229,13 +1229,13 @@ function badgeHTML(b, v) {
 }
 // al marcar una ruta como hecha: si sube algún logro, se celebra
 const newBadges = before => { const after = bVals(); return BADGES.map((b, k) => [b, lvlOf(b, before[k]), lvlOf(b, after[k])]).filter(([, a, z]) => z > a); };
-function celebrate(before) {
+function celebrate(before, t) {
   const up = newBadges(before);
   if (!up.length) return false;
   const [b, , l] = up[up.length - 1];
   sheet(`<div class="cele" style="--c:${b.c}"><div class="bdg big l${l}"><span class="bi">${ic(b.i)}</span></div><p class="hk">¡Nuevo logro!</p><h2>${b.n}: ${MEDAL[l]}</h2>
   <p class="muted">${l < 3 ? `Próximo nivel: ${nf(b.lv[l])} ${b.u}.` : 'Llegaste al nivel más alto.'}${up.length > 1 ? ` Y desbloqueaste ${up.length - 1} logro${up.length > 2 ? 's' : ''} más.` : ''}</p>
-  <div class="foot" style="justify-content:center"><a class="btn" href="#/actividad" data-act="close">Ver mis logros</a><button class="btn primary" data-act="close">Seguir</button></div></div>`);
+  <div class="foot" style="justify-content:center"><a class="btn" href="#/actividad" data-act="close">Ver mis logros</a>${t ? `<button class="btn primary" data-act="share2" data-id="${t.id}">${ic('share')}Compartir</button>` : `<button class="btn primary" data-act="close">Seguir</button>`}</div></div>`);
   return true;
 }
 function vActivity() {
@@ -1449,7 +1449,7 @@ function reviewSheet(id) {
       (S.reviews[id] = S.reviews[id] || []).push({ r, d, txt: s.querySelector('#rt').value.trim().slice(0, 2000), c: [...cond], at: Date.now() });
       const before = bVals(), dn = s.querySelector('#rdone').checked;
       if (dn) { (S.done[id] = S.done[id] || []).push(d); }
-      save(); closeSheet(); if (view === 'ruta') route(); if (!(dn && celebrate(before))) toast('Reseña guardada');
+      save(); closeSheet(); if (view === 'ruta') route(); if (!(dn && celebrate(before, t))) toast('Reseña guardada');
     });
   });
 }
@@ -1554,7 +1554,7 @@ document.addEventListener('click', async e => {
     case 'review': reviewSheet(t.id); break;
     case 'review2': reviewSheet(b.dataset.id); break;
     case 'share2': shareSheet(byId[b.dataset.id]); break;
-    case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before)) toast('¡Bien! Marcada como completada'); break; }
+    case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before, t)) toast('¡Bien! Marcada como completada'); break; }
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
     case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), false); break; }
