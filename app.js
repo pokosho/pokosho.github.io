@@ -1249,7 +1249,7 @@ function navFinish() {
   const before = bVals(), { secs, saved, reached, t } = saveNav(), up = newBadges(before);
   stopNavUI();
   sheet(`<h2>${reached ? '¡Ruta completada!' : 'Actividad terminada'}</h2>
-    <p>${esc(t.name)} · ${fKm(saved ? S.acts[0].km : 0)} · ${fDur(secs / 60)}</p>
+    <div class="row" style="border:0;padding-top:0;justify-content:flex-start">${saved ? trackSvg(S.acts[0].pts) : ''}<p style="margin:0">${esc(t.name)}<br><span class="muted small">${fKm(saved ? S.acts[0].km : 0)} · ${fDur(secs / 60)}${saved ? ` · +${nf(S.acts[0].gain)} m` : ''}</span></p></div>
     ${up.map(([b, , l]) => `<p class="newb" style="--c:${b.c}">${ic(b.i)}<b>¡Nuevo logro! ${b.n}: ${MEDAL[l]}</b></p>`).join('')}
     <p class="muted small">${saved ? 'Quedó guardada en Actividad. Puedes exportarla como GPX.' : 'No se registraron puntos suficientes para guardar el recorrido.'}</p>
     ${reached ? `<button class="btn primary" data-act="share2" data-id="${t.id}" style="width:100%;justify-content:center">${ic('share')}Compartir imagen de la ruta</button>` : ''}
