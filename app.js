@@ -1295,7 +1295,7 @@ function vAbout() {
   <div class="free">${[
     ['offline', 'Mapas sin señal', 'Descarga el mapa de una ruta y úsalo sin cobertura.'],
     ['download', 'GPX', 'Exporta cualquier ruta a tu reloj o GPS.'],
-    ['alert', 'Aviso de desvío', 'El teléfono vibra y suena si te sales del camino.'],
+    ['alert', 'Aviso de desvío', 'Vibra y te avisa en voz alta si te sales del camino.'],
     ['shield', 'Avisar a alguien', 'Manda tu plan y hora de regreso por WhatsApp.'],
     ['sun', 'Clima y aire a 7 días', 'Alertas por lluvia, nieve, viento, calor y humo.'],
     ['star', 'Logros y desafíos', 'Medallas, colecciones y meta del mes.'],
