@@ -139,10 +139,13 @@ function pointAt(t, s) {
   const f = (s - c[lo]) / ((c[hi] - c[lo]) || 1), a = t.pts[lo], b = t.pts[hi];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
-function nearest(t, p) {
+// s0: si se da, solo mira el tramo cercano a donde ibas (de 100 m atrás a 1 km adelante), para no
+// confundir la ida con la vuelta cuando una ruta pasa dos veces por el mismo camino
+function nearest(t, p, s0) {
   const k = Math.cos(p[0] * RAD), M = 111320;
   let best = { d: Infinity, s: 0 };
   for (let i = 0; i < t.pts.length - 1; i++) {
+    if (s0 != null && (t.cum[i + 1] < s0 - 100 || t.cum[i] > s0 + 1000)) continue;
     const a = t.pts[i], b = t.pts[i + 1];
     const ax = a[1] * k * M, ay = a[0] * M, bx = b[1] * k * M, by = b[0] * M, px = p[1] * k * M, py = p[0] * M;
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
@@ -1127,15 +1130,20 @@ function onPos(p) {
   if (!meMk) meMk = L.marker(here, { icon: L.divIcon({ className: '', iconSize: [18, 18], html: '<div class="me"></div>' }), zIndexOffset: 1000 }).addTo(map); else meMk.setLatLng(here);
   if (!meAcc) meAcc = L.circle(here, { radius: c.accuracy, color: '#2f6fde', weight: 1, fillOpacity: .08 }).addTo(map); else meAcc.setLatLng(here).setRadius(c.accuracy);
   if (NAV.follow) map.panTo(here);
-  const nr = nearest(t, here);
-  const off = nr.d > Math.max(60, c.accuracy * 1.2);
+  const tol = Math.max(60, c.accuracy * 1.2);
+  let nr = NAV.s != null ? nearest(t, here, NAV.s) : null;
+  if (!nr || nr.d > tol) nr = nearest(t, here);
+  const off = nr.d > tol;
+  if (!off) NAV.s = nr.s;
   $('#nvOff').hidden = !off;
   if (off) $('#nvOff').textContent = `Estás a ${fM(nr.d)} de la ruta`;
   // aviso al salirse (como las alertas de desvío que otras apps cobran), sin repetir más de una vez por minuto
   if (off && !NAV.wasOff && Date.now() - (NAV.alertAt || 0) > 60e3) { NAV.alertAt = Date.now(); buzz([300, 150, 300]); beep(); setTimeout(() => say(`Te saliste de la ruta. Estás a ${Math.round(nr.d)} metros.`), 400); }
   NAV.wasOff = off;
-  if (!off && nr.s > t.len - 60 && !NAV.reached) { buzz(200); toast(`¡Llegaste a la ${endName(t)}!`); say(`Llegaste a la ${endName(t)}`); }
-  if (!off && nr.s > t.len - 60) NAV.reached = true;
+  // llegada: casi al final del trazado o, en ida y vuelta, a 40 m del punto final (algunos trazados terminan con un ramal de ida y vuelta)
+  const atEnd = !off && (nr.s > t.len - 60 || (t.type === 'out' && hav(here, t.pts[t.pts.length - 1]) < 40));
+  if (atEnd && !NAV.reached) { buzz(200); toast(`¡Llegaste a la ${endName(t)}!`); say(`Llegaste a la ${endName(t)}`); }
+  if (atEnd) NAV.reached = true;
   const rem = t.type === 'out' && NAV.reached ? nr.s : t.len - nr.s;
   $('#nvRem').textContent = fKm(rem / 1000).replace(' km', '') + ' km';
   // hora de llegada: en ida y vuelta, ~60 % del tiempo es la subida y ~40 % la bajada
