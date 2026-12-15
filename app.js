@@ -1118,6 +1118,7 @@ function vNav() {
 }
 // pitido corto para los avisos de navegación (la pantalla puede ir en el bolsillo)
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .35); o.onended = () => a.close(); } catch (e) { /* sin audio */ } }
+const say = txt => { try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-CL'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* sin voz */ } };
 const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) { /* sin vibración */ } };
 function onPos(p) {
   if (!NAV) return;
@@ -1131,9 +1132,9 @@ function onPos(p) {
   $('#nvOff').hidden = !off;
   if (off) $('#nvOff').textContent = `Estás a ${fM(nr.d)} de la ruta`;
   // aviso al salirse (como las alertas de desvío que otras apps cobran), sin repetir más de una vez por minuto
-  if (off && !NAV.wasOff && Date.now() - (NAV.alertAt || 0) > 60e3) { NAV.alertAt = Date.now(); buzz([300, 150, 300]); beep(); }
+  if (off && !NAV.wasOff && Date.now() - (NAV.alertAt || 0) > 60e3) { NAV.alertAt = Date.now(); buzz([300, 150, 300]); beep(); setTimeout(() => say(`Te saliste de la ruta. Estás a ${Math.round(nr.d)} metros.`), 400); }
   NAV.wasOff = off;
-  if (!off && nr.s > t.len - 60 && !NAV.reached) { buzz(200); toast(`¡Llegaste a la ${endName(t)}!`); }
+  if (!off && nr.s > t.len - 60 && !NAV.reached) { buzz(200); toast(`¡Llegaste a la ${endName(t)}!`); say(`Llegaste a la ${endName(t)}`); }
   if (!off && nr.s > t.len - 60) NAV.reached = true;
   const rem = t.type === 'out' && NAV.reached ? nr.s : t.len - nr.s;
   $('#nvRem').textContent = fKm(rem / 1000).replace(' km', '') + ' km';
