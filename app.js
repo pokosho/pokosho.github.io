@@ -605,8 +605,11 @@ function route() {
 /* ================= vistas ================= */
 function installHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
-  if (!ios || S.hideHint) return '';
-  return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1"><b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
+  // Android y computador: Chrome ofrece instalar (deferredInstall); se muestra recién después de mirar dos rutas
+  const and = !ios && deferredInstall && S.seen.length >= 2;
+  if (!(ios || and) || S.hideHint) return '';
+  return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1">${ios ? '<b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.'
+    : `<b>Instala Apacheta:</b> se abre como app, sin barra del navegador y con tus mapas guardados para usar sin señal.<br><button class="btn primary" data-act="install" style="margin-top:8px;height:40px">${ic('download')}Instalar</button>`}</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
 }
 // perfil de elevación real como línea blanca sobre una foto (Ruta del día y portada de la ficha)
 const profSvg = pr => {
@@ -748,7 +751,7 @@ function vExplore() {
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
   ${F.q ? '' : forYouHTML() + recentHTML() + `<div id="wkd">${weekendHTML()}</div>`}
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
-  ${installHint()}
+  <div id="insthint">${installHint()}</div>
   ${F.q ? '' : colsHTML() + evSoonHTML()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago, 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
@@ -1655,7 +1658,7 @@ document.addEventListener('click', async e => {
       else { try { await navigator.clipboard.writeText(txt + ' ' + url); toast('Copiado'); } catch (er) { toast(url); } }
       break;
     }
-    case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
+    case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; const h = $('#insthint'); if (h) h.innerHTML = ''; } break;
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else $('#layerMenu').hidden = true; } });
@@ -1666,7 +1669,7 @@ $('#btnLocate').addEventListener('click', () => locate(true));
 let lastDesk = isDesk();
 addEventListener('resize', () => { if (isDesk() !== lastDesk) { lastDesk = isDesk(); route(); } });
 let deferredInstall = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const h = $('#insthint'); if (h) h.innerHTML = installHint(); });
 
 /* ================= inicio ================= */
 fillIcons();
