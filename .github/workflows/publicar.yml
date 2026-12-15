@@ -42,6 +42,9 @@ jobs:
         env:
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
 
+      - name: Achicar los datos de rutas (−25 % de descarga, sin pérdida)
+        run: python3 .github/scripts/pack.py
+
       - name: Marcar la versión de la app (para que los teléfonos se actualicen solos)
         run: sed -i "s/rs-app-v[0-9a-z]*/rs-app-${GITHUB_SHA::8}/" sw.js
 

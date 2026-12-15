@@ -9,9 +9,21 @@ const hav = (a, b) => {
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLo / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 };
+// al publicar, .github/scripts/pack.py empaqueta cada línea como polyline de Google con 3 valores por punto
+// (lat y lon ×1e5, altura en m), un 25 % menos de descarga; en el repositorio siguen siendo listas de números
+function unpack(s) {
+  const out = [], acc = [0, 0, 0];
+  for (let i = 0, n = 0; i < s.length; n++) {
+    let r = 0, sh = 0, b;
+    do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+    acc[n % 3] += r & 1 ? ~(r >> 1) : r >> 1;
+    out.push(n % 3 < 2 ? acc[n % 3] / 1e5 : acc[2]);
+  }
+  return out;
+}
 const T = (window.RUTAS_DATA ? window.RUTAS_DATA.trails : []).map((t, i) => {
-  const pts = [];
-  for (let k = 0; k < t.line.length; k += 3) pts.push([t.line[k], t.line[k + 1], t.line[k + 2]]);
+  const pts = [], line = typeof t.line === 'string' ? unpack(t.line) : t.line;
+  for (let k = 0; k < line.length; k += 3) pts.push([line[k], line[k + 1], line[k + 2]]);
   const cum = [0];
   for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + hav(pts[k - 1], pts[k]));
   return Object.assign(t, { pts, cum, len: cum[cum.length - 1], order: i, act: t.act || 'trek', photos: t.photos || [] });
