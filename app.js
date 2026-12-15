@@ -1470,13 +1470,24 @@ function icsFor(e) {
 }
 
 /* ================= hojas (sheets) ================= */
+// al abrir, el foco entra en la hoja (anunciada por su título); al cerrar, vuelve al botón que la abrió
+let sheetOpener = null;
 function sheet(html, onMount) {
-  const s = $('#sheet');
-  s.innerHTML = `<div class="in" role="dialog" aria-modal="true">${html}</div>`;
+  const s = $('#sheet'), opening = s.hidden, was = !opening && s.contains(document.activeElement) ? document.activeElement : null;
+  if (opening) sheetOpener = document.activeElement;
+  // al redibujar (p. ej. Filtros a cada toque), volver al mismo control: se reconoce por sus atributos data-*
+  const key = was ? [...was.attributes].filter(x => x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
+  s.innerHTML = `<div class="in" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
   s.hidden = false; fillIcons(s);
+  const h = $('h2', s); if (h) { h.id = 'sheetT'; $('.in', s).setAttribute('aria-labelledby', 'sheetT'); }
+  if (opening || was) ((key && $(key, s)) || $('.in', s)).focus({ preventScroll: true });
   if (onMount) onMount(s);
 }
-function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+function closeSheet() {
+  const s = $('#sheet'); s.hidden = true; s.innerHTML = '';
+  if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
+  sheetOpener = null;
+}
 function filtersSheet() {
   const chipset = (name, obj, val) => Object.entries(obj).map(([k, n]) => `<button class="chip ${val === k ? 'on' : ''}" data-f="${name}" data-v="${k}">${n}</button>`).join('');
   const draw = () => {
