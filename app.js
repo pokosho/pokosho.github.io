@@ -1275,7 +1275,7 @@ const BADGES = [
   { id: 'regiones', n: 'De Arica a Magallanes', i: 'map', c: '#1c7ed6', u: 'regiones', lv: [2, 6, 16], f: D => new Set(D.map(t => t.region)).size },
   { id: 'agua', n: 'Cascadas y lagunas', i: 'drop', c: '#1098ad', u: 'rutas', lv: [1, 5, 12], f: D => D.filter(colById.agua.f).length },
   { id: 'parques', n: 'Parques', i: 'tree', c: '#2b8a3e', u: 'parques', lv: [1, 5, 15], f: D => new Set(D.map(t => PARK_OF[t.id] && PARK_OF[t.id].id).filter(Boolean)).size },
-  { id: 'altura', n: 'Altura', i: 'snow', c: '#0c8599', u: 'm', lv: [2000, 3000, 4500], f: D => Math.max(0, ...D.map(t => t.maxEle || 0)), d: 'El punto más alto al que has llegado' },
+  { id: 'altura', n: 'Altura', i: 'snow', c: '#0c8599', u: 'm', lv: [2000, 3000, 4500], f: D => Math.max(0, ...D.map(t => t.summit || t.maxEle || 0)), d: 'El punto más alto al que has llegado' },
   { id: 'volcanes', n: 'Volcanes', i: 'mtn', c: '#c92a2a', u: 'volcanes', lv: [1, 3, 6], f: D => D.filter(t => tg(t, 'volcán')).length },
   { id: 'estaciones', n: 'Todo el año', i: 'sun', c: '#f08c00', u: 'estaciones', lv: [2, 3, 4], f: () => new Set(Object.values(S.done).flat().map(d => Math.floor((+String(d).slice(5, 7) % 12) / 3))).size, d: 'Sal en verano, otoño, invierno y primavera' }
 ];
