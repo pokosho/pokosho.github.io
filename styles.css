@@ -1,7 +1,7 @@
 :root{
   color-scheme:light;
   --bg:#eef3f6;--card:#ffffff;--ink:#10243a;--muted:#536677;--line:#dbe4ea;--soft:#e3ebf0;
-  --brand:#d6245f;--brand2:#a8174a;--brandsoft:#fde4ec;--onbrand:#fff;
+  --brand:#c81d58;--brand2:#a8174a;--brandsoft:#fde4ec;--onbrand:#fff;
   --d1:#1f9d55;--d2:#2f6fde;--d3:#e8710a;--d4:#22262b;
   --ok:#1f9d55;--warn:#b54708;
   --r:16px;--shadow:0 1px 2px rgba(16,36,58,.06),0 8px 24px rgba(16,36,58,.08);
