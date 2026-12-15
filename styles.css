@@ -384,3 +384,34 @@ textarea{min-height:90px;resize:vertical}
 .chip[data-act=pref].on svg.i{color:inherit}
 .sheet h3{margin:16px 0 6px;font-size:15px}
 .dcover:not(:has(.hprof)) .hb{bottom:18px}
+
+/* ================= logros y desafíos ================= */
+.bdgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bdg{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 10px 10px;line-height:1.25}
+.bdg .bi{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin-bottom:6px;background:var(--soft);color:var(--muted);border:3px solid var(--line)}
+.bdg .bi svg.i{width:28px;height:28px}
+.bdg.l1 .bi{background:var(--c);color:#fff;border-color:#c98a4b}
+.bdg.l2 .bi{background:var(--c);color:#fff;border-color:#b8c4cf}
+.bdg.l3 .bi{background:var(--c);color:#fff;border-color:#f2c94c;box-shadow:0 0 0 4px rgba(242,201,76,.28)}
+.bdg b{font-size:14.5px}
+.bdg>small:first-of-type{font-weight:800;color:var(--c)}
+.bdg.l0>small:first-of-type{color:var(--muted);font-weight:600}
+.bdg .meter{width:100%;height:6px;margin:6px 0 2px}
+.bdg .meter i{background:var(--c)}
+.bdg small.muted{font-size:12px}
+.chl{display:grid;gap:8px}
+.chr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;color:inherit;text-decoration:none}
+.chr .ci{width:40px;height:40px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;flex:none}
+.chr .cb{flex:1;display:flex;flex-direction:column}
+.chr .meter{height:7px;margin:5px 0 2px}
+.chr .meter i{background:var(--c)}
+.cele{text-align:center;padding:8px 0 0}
+.cele .bdg.big{border:0;background:none;padding:0}
+.cele .bdg.big .bi{width:110px;height:110px;margin:0 auto;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.cele .bdg.big .bi svg.i{width:52px;height:52px}
+.cele .hk{color:var(--c);font-weight:800;margin:14px 0 0}
+.cele h2{margin:2px 0 6px}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cele .bdg.big .bi{animation:none}}
+.newb{display:flex;align-items:center;gap:8px;background:var(--brandsoft);border-radius:12px;padding:8px 12px;margin:8px 0}
+.newb svg.i{color:var(--c)}

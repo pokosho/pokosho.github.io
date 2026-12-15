@@ -1,6 +1,6 @@
-# RutaStgo · publica la app en GitHub Pages y renueva el clima (cada 30-60 min, según la cuota de Open-Meteo).
+# Apacheta · publica la app en GitHub Pages y renueva el clima (cada 30-60 min, según la cuota de Open-Meteo).
 # Corre en los servidores de GitHub: no necesita tu computador encendido.
-name: Publicar RutaStgo y actualizar el clima
+name: Publicar Apacheta y actualizar el clima
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -45,5 +45,15 @@ jobs:
           path: .
           include-hidden-files: true
 
+      # A veces GitHub todavía no ve el artefacto recién subido ("No artifacts named github-pages"): se reintenta una vez.
+      - id: deploy1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Esperar antes de reintentar
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+
       - id: deployment
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v5

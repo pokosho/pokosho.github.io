@@ -1019,10 +1019,11 @@ function saveNav() {
 }
 function navFinish() {
   if (!NAV) return;
-  const { secs, saved, reached, t } = saveNav();
+  const before = bVals(), { secs, saved, reached, t } = saveNav(), up = newBadges(before);
   stopNavUI();
   sheet(`<h2>${reached ? '¡Ruta completada!' : 'Actividad terminada'}</h2>
     <p>${esc(t.name)} · ${fKm(saved ? S.acts[0].km : 0)} · ${fDur(secs / 60)}</p>
+    ${up.map(([b, , l]) => `<p class="newb" style="--c:${b.c}">${ic(b.i)}<b>¡Nuevo logro! ${b.n}: ${MEDAL[l]}</b></p>`).join('')}
     <p class="muted small">${saved ? 'Quedó guardada en Actividad. Puedes exportarla como GPX.' : 'No se registraron puntos suficientes para guardar el recorrido.'}</p>
     <div class="foot">${saved ? `<button class="btn" data-act="actgpx" data-a="${S.acts[0].id}">${ic('download')}GPX</button>` : ''}<button class="btn primary" data-act="review2" data-id="${t.id}">Escribir reseña</button><button class="btn" data-act="close">Cerrar</button></div>`);
   location.hash = '#/ruta/' + t.id;
@@ -1045,14 +1046,52 @@ function vSaved() {
   ${sec('Mapas offline', offs, 'Descarga el mapa de una ruta para usarlo sin señal en la montaña.')}`;
   if (isDesk()) drawOverview(favs.length ? favs : T, false);
 }
+/* ================= logros y desafíos: metas que se cumplen saliendo (como las insignias de Strava) ================= */
+const nDone = () => Object.values(S.done).reduce((a, x) => a + x.length, 0);
+const BADGES = [
+  { id: 'salidas', n: 'Salidas', i: 'flag', c: '#d6245f', u: 'salidas', lv: [1, 10, 25], f: () => nDone() },
+  { id: 'cumbres', n: 'Cumbres', i: 'mtn', c: '#e8590c', u: 'cerros', lv: [1, 5, 15], f: D => D.filter(isMtn).length },
+  { id: 'desnivel', n: 'Desnivel', i: 'trend', c: '#7048e8', u: 'm', lv: [1000, 4000, 8849], f: D => D.reduce((a, t) => a + t.gain * S.done[t.id].length, 0), d: 'El oro es subir lo que mide el Everest' },
+  { id: 'km', n: 'Kilómetros', i: 'route', c: '#2f9e44', u: 'km', lv: [25, 100, 500], f: D => D.reduce((a, t) => a + t.km * S.done[t.id].length, 0) },
+  { id: 'regiones', n: 'De Arica a Magallanes', i: 'map', c: '#1c7ed6', u: 'regiones', lv: [2, 6, 16], f: D => new Set(D.map(t => t.region)).size },
+  { id: 'agua', n: 'Cascadas y lagunas', i: 'drop', c: '#1098ad', u: 'rutas', lv: [1, 5, 12], f: D => D.filter(colById.agua.f).length },
+  { id: 'parques', n: 'Parques', i: 'tree', c: '#2b8a3e', u: 'parques', lv: [1, 5, 15], f: D => new Set(D.map(t => PARK_OF[t.id] && PARK_OF[t.id].id).filter(Boolean)).size },
+  { id: 'altura', n: 'Altura', i: 'snow', c: '#0c8599', u: 'm', lv: [2000, 3000, 4500], f: D => Math.max(0, ...D.map(t => t.maxEle || 0)), d: 'El punto más alto al que has llegado' },
+  { id: 'volcanes', n: 'Volcanes', i: 'mtn', c: '#c92a2a', u: 'volcanes', lv: [1, 3, 6], f: D => D.filter(t => tg(t, 'volcán')).length },
+  { id: 'estaciones', n: 'Todo el año', i: 'sun', c: '#f08c00', u: 'estaciones', lv: [2, 3, 4], f: () => new Set(Object.values(S.done).flat().map(d => Math.floor((+String(d).slice(5, 7) % 12) / 3))).size, d: 'Sal en verano, otoño, invierno y primavera' }
+];
+const MEDAL = ['Por desbloquear', 'Bronce', 'Plata', 'Oro'];
+const bVals = () => { const D = T.filter(t => isDone(t.id)); return BADGES.map(b => b.f(D)); };
+const lvlOf = (b, v) => b.lv.filter(x => v >= x).length;
+function badgeHTML(b, v) {
+  const l = lvlOf(b, v), next = b.lv[l];
+  return `<div class="bdg l${l}" style="--c:${b.c}" title="${esc(b.d || '')}"><span class="bi">${ic(b.i)}</span><b>${b.n}</b><small>${MEDAL[l]}</small>
+  <span class="meter"><i style="width:${next ? Math.min(100, v / next * 100) : 100}%"></i></span><small class="muted">${next ? `${nf(Math.floor(v))} de ${nf(next)} ${b.u}` : '¡Nivel máximo!'}</small></div>`;
+}
+// al marcar una ruta como hecha: si sube algún logro, se celebra
+const newBadges = before => { const after = bVals(); return BADGES.map((b, k) => [b, lvlOf(b, before[k]), lvlOf(b, after[k])]).filter(([, a, z]) => z > a); };
+function celebrate(before) {
+  const up = newBadges(before);
+  if (!up.length) return false;
+  const [b, , l] = up[up.length - 1];
+  sheet(`<div class="cele" style="--c:${b.c}"><div class="bdg big l${l}"><span class="bi">${ic(b.i)}</span></div><p class="hk">¡Nuevo logro!</p><h2>${b.n}: ${MEDAL[l]}</h2>
+  <p class="muted">${l < 3 ? `Próximo nivel: ${nf(b.lv[l])} ${b.u}.` : 'Llegaste al nivel más alto.'}${up.length > 1 ? ` Y desbloqueaste ${up.length - 1} logro${up.length > 2 ? 's' : ''} más.` : ''}</p>
+  <div class="foot" style="justify-content:center"><a class="btn" href="#/actividad" data-act="close">Ver mis logros</a><button class="btn primary" data-act="close">Seguir</button></div></div>`);
+  return true;
+}
 function vActivity() {
   const done = T.filter(t => isDone(t.id)), cd = CERROS.filter(t => isDone(t.id));
   const km = done.reduce((a, t) => a + t.km * S.done[t.id].length, 0), gain = done.reduce((a, t) => a + t.gain * S.done[t.id].length, 0);
   const pct = Math.round(cd.length / CERROS.length * 100);
-  panel.innerHTML = `<h1>Actividad</h1><p class="lead">Tu progreso por los cerros de Chile.</p>
-  <div class="box" style="margin-bottom:10px"><b style="font-size:20px">${cd.length} de ${CERROS.length} cerros</b><div class="meter"><i style="width:${pct}%"></i></div><span class="muted small">${pct}% de los cerros de Apacheta</span></div>
+  const V = bVals(), got = BADGES.reduce((a, b, k) => a + lvlOf(b, V[k]), 0);
+  const ch = COLS.map(c => { const L = colList(c), d = L.filter(t => isDone(t.id)).length; return { c, n: L.length, d }; }).filter(x => x.n >= 3).sort((a, b) => b.d / b.n - a.d / a.n || a.n - b.n);
+  panel.innerHTML = `<h1>Actividad</h1><p class="lead">Marca como hechas las rutas que completes (o grábalas con Navegar) y ve subiendo de nivel.</p>
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
-  <h2>Mis cumbres</h2>
+  <div class="secth"><h2>Logros</h2><span class="muted small">${got} de ${BADGES.length * 3} medallas</span></div>
+  <div class="bdgs">${BADGES.map((b, k) => badgeHTML(b, V[k])).join('')}</div>
+  <div class="secth"><h2>Desafíos</h2><span class="muted small">Completa una colección</span></div>
+  <div class="chl">${ch.map(({ c, n, d }) => `<a class="chr" href="#/coleccion/${c.id}" style="--c:${c.c}"><span class="ci">${ic(c.i)}</span><span class="cb"><b>${c.n}</b><span class="meter"><i style="width:${d / n * 100}%"></i></span><small class="muted">${d} de ${n} rutas${d === n ? ' · ¡Completado!' : ''}</small></span></a>`).join('')}</div>
+  <h2>Mis cumbres <span class="muted small">${cd.length} de ${CERROS.length} (${pct}%)</span></h2>
   <div class="peaks">${CERROS.slice().sort((a, b) => (a.summit || 0) - (b.summit || 0)).map(t => `<a class="peak ${isDone(t.id) ? 'done' : ''}" href="#/ruta/${t.id}"><span class="c">${isDone(t.id) ? ic('check') : ''}</span><span>${esc(t.name.replace(/^Cerro /, ''))}<br><span class="muted">${fM(t.summit)}</span></span></a>`).join('')}</div>
   <h2>Recorridos grabados</h2>
   ${S.acts.length ? S.acts.map(a => { const t = byId[a.trail]; return `<div class="row"><div><b>${esc(t ? t.name : a.trail)}</b><br><span class="muted small">${new Date(a.start).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })} · ${fKm(a.km)} · ${fDur(a.secs / 60)} · +${nf(a.gain)} m</span></div><div class="btnrow"><button class="btn" data-act="actgpx" data-a="${a.id}" aria-label="Exportar GPX">${ic('download')}</button><button class="btn danger" data-act="actdel" data-a="${a.id}" aria-label="Borrar">${ic('trash')}</button></div></div>`; }).join('') : '<p class="muted">Usa Navegar → Grabar en cualquier ruta para registrar tu recorrido.</p>'}
@@ -1232,8 +1271,9 @@ function reviewSheet(id) {
       if (!r) { toast('Elige de 1 a 5 estrellas'); return; }
       const d = s.querySelector('#rd').value || today();
       (S.reviews[id] = S.reviews[id] || []).push({ r, d, txt: s.querySelector('#rt').value.trim().slice(0, 2000), c: [...cond], at: Date.now() });
-      if (s.querySelector('#rdone').checked) { (S.done[id] = S.done[id] || []).push(d); }
-      save(); closeSheet(); toast('Reseña guardada'); if (view === 'ruta') route();
+      const before = bVals(), dn = s.querySelector('#rdone').checked;
+      if (dn) { (S.done[id] = S.done[id] || []).push(d); }
+      save(); closeSheet(); if (view === 'ruta') route(); if (!(dn && celebrate(before))) toast('Reseña guardada');
     });
   });
 }
@@ -1337,7 +1377,7 @@ document.addEventListener('click', async e => {
     case 'offline': offline(t); break;
     case 'review': reviewSheet(t.id); break;
     case 'review2': reviewSheet(b.dataset.id); break;
-    case 'done': (S.done[t.id] = S.done[t.id] || []).push(today()); save(); toast('¡Bien! Marcada como completada'); route(); break;
+    case 'done': { const before = bVals(); (S.done[t.id] = S.done[t.id] || []).push(today()); save(); route(); if (!celebrate(before)) toast('¡Bien! Marcada como completada'); break; }
     case 'share': {
       const url = location.href;
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
