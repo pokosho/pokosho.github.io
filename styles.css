@@ -447,3 +447,7 @@ textarea{min-height:90px;resize:vertical}
 .colp{margin-top:14px}
 .topinfo{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--muted)}
 .topinfo.on{color:var(--brand);background:var(--brandsoft)}
+.gobtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.gobtns .btn{padding:0 4px;font-size:13px;text-align:center;line-height:1.15}
+.gobtns .btn:first-child:nth-last-child(4){grid-column:1/-1}
+.gobtns .btn:nth-last-child(-n+3) svg{display:none}

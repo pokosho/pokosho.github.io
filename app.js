@@ -764,7 +764,8 @@ function vMapa() {
 
 const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
 const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 2}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
-const goBtns = c => `<div class="btnrow" style="margin-top:12px">
+const goBtns = (c, bus) => `<div class="gobtns">
+    ${bus ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}&travelmode=transit">${ic('bus')}En transporte público</a>` : ''}
     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}">${ic('sign')}Google Maps</a>
     <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${c[0]},${c[1]}">${ic('sign')}Apple Maps</a>
     <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${c[0]},${c[1]}&navigate=yes">${ic('sign')}Waze</a>
@@ -933,7 +934,7 @@ function vTrail() {
   <div class="box"><dl class="kv">
     ${kv('Inicio', t.trailhead)}${kv('Administra', t.park)}${kv('Entrada', t.fee)}${kv('Horario', t.hours)}${kv('Mascotas', t.pets)}${kv('Transporte', t.transport)}
   </dl>
-  ${goBtns(t.start)}
+  ${goBtns(t.start, t.tags.includes('transporte'))}
   <p class="src" style="margin:10px 0 0">Tarifas y horarios son referenciales: confírmalos con el parque antes de ir.</p></div>
   ${sh('cal', 'Cuándo ir')}
   <div class="box"><dl class="kv">${kv('Mejor época', t.season)}${kv('Agua', t.water)}</dl></div>
