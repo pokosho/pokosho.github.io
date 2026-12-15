@@ -11,11 +11,13 @@ cerros, senderos, running, bici de ruta, MTB y gravel.
 - 46 parques (nacionales, reservas, santuarios, parques naturales y parques de la ciudad), cada uno con lo que hay dentro, entrada, horario, acceso, fotos y sus rutas.
 - Alertas de clima a 7 días por ruta (lluvia, nieve, tormentas, viento, calor, frío y calidad del aire).
 - Eventos: corridas, cicletadas y carreras de trail abiertas a todo público.
-- Navegación GPS, grabación de recorridos, exportación GPX y mapas sin conexión.
-- Aviso de desvío (vibra y suena si te sales de la ruta) y «Avisar a alguien»: tu plan y hora de regreso por WhatsApp.
-- Inicio «Para ti» según tus gustos, «Buen clima este finde», 13 colecciones y rutas «Cerca de aquí» en cada ficha.
+- Navegación GPS con hora estimada de llegada, grabación de recorridos, exportación GPX y mapas sin conexión.
+- Aviso de desvío (vibra, suena y te lo dice en voz alta si te sales de la ruta) y «Avisar a alguien»: tu plan y hora de regreso por WhatsApp.
+- Inicio «Para ti» según tus gustos, «Buen clima este finde», 13 colecciones y rutas «Cerca de aquí» en cada ficha, «Visto hace poco» y «¿Es para mí?» (la compara con las rutas que ya hiciste).
 - Logros con medallas, desafíos por colección, meta del mes y «Tu año en Apacheta».
 - Imagen para historias de cada ruta, con foto, perfil y cifras, y lista «Qué llevar».
+- Enlaces para compartir (`/r/<ruta>`, `/parque/<parque>`) que muestran la foto y el nombre en la vista previa de WhatsApp y redes.
+- Cómo llegar con Google Maps, Apple Maps, Waze o en transporte público.
 
 Todo es gratis y sin cuenta: lo que otras apps de rutas cobran por suscripción (mapas sin señal, GPX, avisos de seguridad) aquí no se paga.
 
