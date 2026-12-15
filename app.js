@@ -692,6 +692,7 @@ function prefsSheet() {
 function vCol() {
   const c = curCol, L = colList(c), ph = phOf(L) || [];
   panel.innerHTML = `<div class="dpage" style="--c:${c.c}">${cover(ph.slice(0, 1), c.n, `<span class="pill">${ic(c.i)}Colección</span><h1>${c.n}</h1><p class="sub">${c.d} · ${L.length} rutas</p>`, null)}
+  ${(d => `<div class="box goal colp"><div class="gh"><b>Desafío: ${d ? `llevas ${d} de ${L.length}` : `completa las ${L.length}`}</b><span class="muted small">${d === L.length ? '¡Completada!' : `${Math.round(d / L.length * 100)}%`}</span></div><div class="meter"><i style="width:${d / L.length * 100}%"></i></div><span class="small muted">Marca cada ruta como hecha desde su ficha o al terminar de navegarla.</span></div>`)(L.filter(t => isDone(t.id)).length)}
   <div class="list" style="margin-top:14px">${L.map(t => card(t)).join('')}</div></div>`;
   if (isDesk()) drawOverview(L, true);
 }
