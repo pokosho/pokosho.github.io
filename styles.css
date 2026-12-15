@@ -356,3 +356,31 @@ textarea{min-height:90px;resize:vertical}
 .gbox.pkbox{margin:12px 0 0}
 .gbox.pkbox>svg.i:first-child{color:#2b8a3e;fill:none}
 .gbox.pkbox>svg.i:last-child{color:var(--muted)}
+
+/* ================= carruseles: Para ti y Colecciones ================= */
+.secth{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px}
+.secth h2{margin:0}
+.secs{margin:-4px 0 8px}
+.lnk{background:none;border:0;padding:4px 0;color:var(--brand);font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.lnk svg.i{width:16px;height:16px}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 6px;padding:2px 16px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
+.rail::-webkit-scrollbar{display:none}
+@media (min-width:960px){.rail{margin:0 -20px 6px;padding:2px 20px 8px;scrollbar-width:thin}}
+.rc{flex:0 0 212px;height:150px;border-radius:18px;position:relative;overflow:hidden;scroll-snap-align:start;background:var(--c);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);isolation:isolate}
+.rc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform .4s ease}
+.rc:hover img{transform:scale(1.04)}
+.rc>svg.i{width:52px;height:52px;opacity:.45;margin-bottom:34px}
+.rc .rcb{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78));display:flex;flex-direction:column;line-height:1.2}
+.rc .rcb b{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.rc .rcb small{opacity:.92;font-size:12.5px;font-weight:600;margin-top:2px}
+.rc .rcn{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;background:rgba(255,255,255,.94);color:#10243a;border-radius:999px;padding:2px 9px 2px 6px}
+.rc .rcn svg.i{width:13px;height:13px;color:var(--c)}
+.rc.col{flex-basis:168px;height:216px}
+.rc.col .rcb b{font-size:17px}
+.box.pick{margin:14px 0 4px;border:2px dashed var(--brand);background:var(--brandsoft)}
+.box.pick p{margin:2px 0 8px}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding:4px 0}
+.chip[data-act=pref] svg.i{color:var(--c)}
+.chip[data-act=pref].on svg.i{color:inherit}
+.sheet h3{margin:16px 0 6px;font-size:15px}
+.dcover:not(:has(.hprof)) .hb{bottom:18px}

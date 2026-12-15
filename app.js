@@ -554,7 +554,7 @@ function locate(center = true) {
 }
 
 /* ================= router ================= */
-let view = '', cur = null, curPk = null, exploreScroll = 0, navCount = 0;
+let view = '', cur = null, curPk = null, curCol = null, exploreScroll = 0, navCount = 0;
 const panel = $('#panel');
 function route() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
@@ -564,14 +564,16 @@ function route() {
   navCount++;
   if (mini) { mini.remove(); mini = null; }
   $('#mapCard').hidden = true; $('#layerMenu').hidden = true; $('#hud').hidden = true;
-  view = ({ '': 'explorar', mapa: 'mapa', ruta: 'ruta', nav: 'nav', parque: 'parque', guardados: 'guardados', actividad: 'actividad', acerca: 'acerca', noticias: 'noticias' })[v] || 'explorar';
+  view = ({ '': 'explorar', mapa: 'mapa', ruta: 'ruta', nav: 'nav', parque: 'parque', guardados: 'guardados', actividad: 'actividad', acerca: 'acerca', noticias: 'noticias', coleccion: 'coleccion' })[v] || 'explorar';
   document.body.dataset.view = view;
-  document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === (view === 'ruta' || view === 'nav' || view === 'parque' ? 'explorar' : view)));
+  document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === (view === 'ruta' || view === 'nav' || view === 'parque' || view === 'coleccion' ? 'explorar' : view)));
   cur = view !== 'parque' && id && byId[id] ? byId[id] : null;
   curPk = view === 'parque' && id ? pkById[id] || null : null;
   if ((view === 'ruta' || view === 'nav') && !cur) { location.hash = '#/'; return; }
   if (view === 'parque' && !curPk) { location.hash = '#/'; return; }
-  ({ explorar: vExplore, mapa: vMapa, ruta: vTrail, nav: vNav, parque: vPark, guardados: vSaved, actividad: vActivity, acerca: vAbout, noticias: vNews })[view]();
+  curCol = view === 'coleccion' ? colById[id] || null : null;
+  if (view === 'coleccion' && !curCol) { location.hash = '#/'; return; }
+  ({ explorar: vExplore, mapa: vMapa, ruta: vTrail, nav: vNav, parque: vPark, guardados: vSaved, actividad: vActivity, acerca: vAbout, noticias: vNews, coleccion: vCol })[view]();
   fillIcons(panel);
   if (map) setTimeout(() => map.invalidateSize(), 50);
   if (view === 'explorar') { requestAnimationFrame(() => { if (isDesk()) panel.scrollTop = exploreScroll; else window.scrollTo(0, exploreScroll); }); }
@@ -609,6 +611,70 @@ function heroDay() {
   <div class="hb"><span class="hk">${ic('star')}Ruta del día</span><h2>${esc(t.name)}</h2>
   <div class="hs"><span>${ic('route')}${fKm(t.km)}</span><span>${ic('trend')}${fM(t.gain)}</span><span>${ic('clock')}${durOf(t)}</span><span class="hd" style="--c:${DIFF[t.diff].hex}">${DIFF[t.diff].n}</span></div></div></a>`;
 }
+/* ================= colecciones y «Para ti»: ideas para salir, como las colecciones de Komoot ================= */
+const tg = (t, ...g) => g.some(x => (t.tags || []).includes(x));
+const RM = t => t.region === 'Metropolitana';
+const SUR = REGIONS.slice(REGIONS.indexOf('La Araucanía'));
+const COLS = [
+  { id: 'partir', n: 'Para partir', d: 'Cortas y fáciles cerca de Santiago', i: 'route', c: '#2f9e44', f: t => RM(t) && t.act === 'trek' && t.diff === 1 && t.km <= 8 },
+  { id: 'cumbres', n: 'Cumbres de Santiago', d: 'Los cerros que se ven desde la ciudad', i: 'mtn', c: '#e8590c', f: t => RM(t) && t.kind === 'cerro' },
+  { id: 'agua', n: 'Cascadas y lagunas', d: 'Caminatas con premio al final', i: 'drop', c: '#1c7ed6', f: t => t.act === 'trek' && (t.kind === 'cascada' || t.kind === 'laguna' || tg(t, 'cascada', 'laguna')) },
+  { id: 'metro', n: 'En metro o micro', d: 'Sin auto, saliendo desde Santiago', i: 'bus', c: '#7048e8', f: t => RM(t) && tg(t, 'transporte') },
+  { id: 'ninos', n: 'Con niños', d: 'Cortas y entretenidas para toda la familia', i: 'people', c: '#f08c00', f: t => tg(t, 'niños') && t.diff <= 2 },
+  { id: 'atardecer', n: 'Para ver el atardecer', d: 'Miradores y cumbres con el sol cayendo', i: 'sun', c: '#e64980', f: t => tg(t, 'atardecer') },
+  { id: 'volcanes', n: 'Volcanes', d: 'Del altiplano a la Patagonia', i: 'mtn', c: '#c92a2a', f: t => tg(t, 'volcán') },
+  { id: 'hielo', n: 'Glaciares y alta montaña', d: 'Para quienes ya tienen experiencia', i: 'snow', c: '#1098ad', f: t => tg(t, 'glaciar', 'alta-montaña', 'nieve') },
+  { id: 'desierto', n: 'Desierto y altiplano', d: 'Salares, oasis y quebradas del norte', i: 'sun', c: '#d9480f', f: t => tg(t, 'desierto', 'altiplano', 'oasis', 'dunas') },
+  { id: 'bosque', n: 'Bosques del sur', d: 'Araucarias, alerces y selva valdiviana', i: 'tree', c: '#2b8a3e', f: t => SUR.includes(t.region) && tg(t, 'bosque', 'araucarias', 'alerces') },
+  { id: 'costa', n: 'Junto al mar', d: 'Senderos y miradores de la costa', i: 'wind', c: '#1971c2', f: t => tg(t, 'costa', 'playa') },
+  { id: 'trote', n: 'Para correr en Santiago', d: 'Parques y circuitos planos', i: 'run', c: '#d6245f', f: t => RM(t) && t.act === 'run' },
+  { id: 'pedal', n: 'Para pedalear', d: 'Ruta, MTB y gravel', i: 'bike', c: '#d99100', f: t => t.act === 'bike' || t.act === 'mtb' || t.act === 'gravel' }
+];
+const colById = Object.fromEntries(COLS.map(c => [c.id, c]));
+// las clásicas y con foto primero, para que la portada de cada colección sea una foto
+const colList = c => T.filter(c.f).sort((a, b) => (!!b.classic - !!a.classic) || (!!b.photos.length - !!a.photos.length) || a.diff - b.diff || a.km - b.km);
+const phOf = L => (L.find(t => t.photos.length) || {}).photos;
+// tarjeta chica con foto para los carruseles
+function rcard(t) {
+  const [i, c] = ACTC[catOf(t)], ph = t.photos[0];
+  return `<a class="rc" href="#/ruta/${t.id}" style="--c:${c}">${ph ? `<img src="${esc(ph.s || ph.u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ic(i)}
+  <span class="rcb"><b>${esc(t.name)}</b><small>${fKm(t.km)} · ${durOf(t)} · ${DIFF[t.diff].n}</small></span>${isDone(t.id) ? `<span class="rcn">${ic('check')}Hecha</span>` : ''}</a>`;
+}
+function colsHTML() {
+  const used = new Set(); // cada colección con una foto de portada distinta
+  const cards = COLS.map(c => { const L = colList(c), t0 = L.find(t => t.photos.length && !used.has(t.photos[0].u)) || L.find(t => t.photos.length), ph = t0 && t0.photos; if (ph) used.add(ph[0].u); return L.length < 3 ? '' : `<a class="rc col" href="#/coleccion/${c.id}" style="--c:${c.c}">${ph ? `<img src="${esc(ph[0].s || ph[0].u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ic(c.i)}
+  <span class="rcn">${ic(c.i)}${L.length} rutas</span><span class="rcb"><b>${c.n}</b><small>${c.d}</small></span></a>`; }).join('');
+  return `<div class="secth"><h2>Colecciones</h2></div><div class="rail" role="list">${cards}</div>`;
+}
+// «Para ti»: lo que elegiste que te gusta, a tu nivel y en tu región, con buen clima y sin repetir lo ya hecho
+const PREF_ACTS = ['cerro', 'sendero', 'mirador', 'run', 'bike', 'mtb'];
+const LVL = [null, { n: 'Tranquilo', d: 'Fáciles', max: 1 }, { n: 'Intermedio', d: 'Fáciles y moderadas', max: 2 }, { n: 'Exigente', d: 'Todas, también las difíciles', max: 4 }];
+function forYou() {
+  const P = S.prefs; if (!P || !P.acts.length) return [];
+  return T.filter(t => P.acts.includes(catOf(t)) && t.diff <= LVL[P.lvl || 2].max && (!P.reg || t.region === P.reg))
+    .sort((a, b) => isDone(a.id) - isDone(b.id) || wxLv(a) - wxLv(b) || (!!b.photos.length - !!a.photos.length) || (!!b.classic - !!a.classic)).slice(0, 12);
+}
+const prefChips = () => PREF_ACTS.map(k => `<button class="chip ${S.prefs && S.prefs.acts.includes(k) ? 'on' : ''}" data-act="pref" data-k="${k}" aria-pressed="${!!(S.prefs && S.prefs.acts.includes(k))}" style="--c:${ACTC[k][1]}">${ic(ACTC[k][0])}${ACTC[k][2]}</button>`).join('');
+function forYouHTML() {
+  if (!S.prefs) return `<div class="box pick"><b>¿Qué te gusta hacer?</b><p class="small muted">Elige y te armamos un inicio con rutas para ti.</p><div class="chips wrap">${prefChips()}</div></div>`;
+  const L = forYou(), P = S.prefs;
+  return `<div class="secth"><h2>Para ti</h2><button class="lnk" data-act="prefs">${ic('filter')}Ajustar</button></div>
+  ${L.length ? `<p class="small muted secs">${LVL[P.lvl || 2].n} · ${P.reg ? esc(P.reg) : 'todo Chile'} · las con mejor clima primero</p><div class="rail" role="list">${L.map(rcard).join('')}</div>` : `<p class="muted small">No hay rutas con esos gustos${P.reg ? ' en ' + esc(P.reg) : ''}. <button class="lnk" data-act="prefs">Ajusta tus gustos</button></p>`}`;
+}
+function prefsSheet() {
+  const P = S.prefs || (S.prefs = { acts: [], lvl: 2, reg: 'Metropolitana' });
+  sheet(`<h2>Tus gustos</h2><p class="muted small">Con esto armamos «Para ti» en el inicio. Queda solo en este dispositivo.</p>
+  <h3>Qué te gusta hacer</h3><div class="chips wrap">${prefChips()}</div>
+  <h3>Tu nivel</h3><div class="chips wrap">${[1, 2, 3].map(l => `<button class="chip ${P.lvl === l ? 'on' : ''}" data-act="plvl" data-l="${l}">${LVL[l].n} <span class="muted small">${LVL[l].d}</span></button>`).join('')}</div>
+  <h3>Dónde sales</h3><select id="preg" class="f"><option value="">Todo Chile</option>${REGS.map(r => `<option ${P.reg === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+  <div class="foot"><button class="btn primary" data-act="close">Listo</button></div>`, s => $('#preg', s).addEventListener('change', e => { P.reg = e.target.value; save(); }));
+}
+function vCol() {
+  const c = curCol, L = colList(c), ph = phOf(L) || [];
+  panel.innerHTML = `<div class="dpage" style="--c:${c.c}">${cover(ph.slice(0, 1), c.n, `<span class="pill">${ic(c.i)}Colección</span><h1>${c.n}</h1><p class="sub">${c.d} · ${L.length} rutas</p>`, null)}
+  <div class="list" style="margin-top:14px">${L.map(t => card(t)).join('')}</div></div>`;
+  if (isDesk()) drawOverview(L, true);
+}
 function vExplore() {
   const pk = F.act === 'parques';
   const list = pk ? [] : filtered(), PL = pk ? parksFiltered() : [], nf_ = nFilters();
@@ -627,8 +693,10 @@ function vExplore() {
   <h1 class="vh">Apacheta: rutas al aire libre en Chile</h1>
   ${heroDay()}
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
+  ${F.q ? '' : forYouHTML()}
   <div class="tiles" role="group" aria-label="Tipo de actividad">${tiles}</div>
   ${installHint()}
+  ${F.q ? '' : colsHTML()}
   <div class="box citybox"><div class="cbh"><b>Clima en Santiago, 7 días</b><a class="small" href="#/noticias">${ic('news')}Eventos</a></div><div id="citywx">${cityWx()}</div></div>
   ${pk ? `<div class="chips"><button class="chip ${F.sort === 'near' ? 'on' : ''}" data-act="near">${ic('locate')}Cerca de mí</button></div>
   <div class="bar"><b>${PL.length} ${PL.length === 1 ? 'parque' : 'parques'}${nearTxt()}</b><span class="muted small">Con todo lo que hay dentro y sus rutas</span></div>
@@ -1239,7 +1307,7 @@ document.addEventListener('click', async e => {
     return;
   }
   const s = $('#sheet');
-  if (!s.hidden && e.target === s) { closeSheet(); return; }
+  if (!s.hidden && e.target === s) { closeSheet(); if (view === 'explorar') route(); return; }
   const b = e.target.closest('[data-act],[data-actf],[data-diff],[data-tag],[data-layer],[data-wday],[data-ev],[data-evk],[data-evf]');
   if (!b) { if (!$('#layerMenu').hidden && !e.target.closest('#layerMenu,#btnLayers')) $('#layerMenu').hidden = true; return; }
   if (b.dataset.layer) { S.layer = b.dataset.layer; save(); setBase(map, S.layer); setBase(mini, S.layer); $('#layerMenu').hidden = true; return; }
@@ -1253,6 +1321,14 @@ document.addEventListener('click', async e => {
   const t = cur;
   switch (b.dataset.act) {
     case 'filters': filtersSheet(); break;
+    case 'prefs': prefsSheet(); break;
+    case 'pref': {
+      const P = S.prefs || (S.prefs = { acts: [], lvl: 2, reg: 'Metropolitana' }), k = b.dataset.k;
+      P.acts = P.acts.includes(k) ? P.acts.filter(x => x !== k) : [...P.acts, k]; save();
+      if ($('#sheet').hidden) route(); else { b.classList.toggle('on'); b.setAttribute('aria-pressed', P.acts.includes(k)); }
+      break;
+    }
+    case 'plvl': S.prefs.lvl = +b.dataset.l; save(); b.parentNode.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); break;
     case 'clear': clearFilters(); closeSheet(); route(); break;
     case 'close': closeSheet(); if (view === 'explorar' || view === 'mapa') route(); break;
     case 'near': if (F.sort === 'near') { F.sort = 'rec'; route(); } else { const p = await locate(false); if (p) { F.sort = 'near'; route(); } } break;
