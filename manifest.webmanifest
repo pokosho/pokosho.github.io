@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Apacheta — Rutas al aire libre en Chile",
-  "short_name": "Apacheta",
+  "name": "Huella — Rutas al aire libre en Chile",
+  "short_name": "Huella",
   "description": "Cerros, senderos, running, bici y MTB en todo Chile con mapa topográfico, alertas de clima a 7 días, eventos deportivos, navegación GPS y mapas offline. Gratis y sin suscripción.",
   "lang": "es-CL",
   "dir": "ltr",
@@ -10,7 +10,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#eef3f6",
-  "theme_color": "#d6245f",
+  "theme_color": "#c81d58",
   "categories": [
     "sports",
     "travel",

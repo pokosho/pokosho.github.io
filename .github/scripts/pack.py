@@ -1,4 +1,4 @@
-"""Apacheta · achica data/trails.js antes de publicar (solo en GitHub Actions; nunca se guarda en el repositorio).
+"""Huella · achica data/trails.js antes de publicar (solo en GitHub Actions; nunca se guarda en el repositorio).
 
 - Cada línea (lat, lon, altura, lat, lon, altura…) pasa a polyline de Google con 3 valores por punto:
   lat y lon ×1e5 y altura en metros, como diferencias con el punto anterior. Sin pérdida: los datos ya
@@ -55,6 +55,11 @@ def pack(line):
 
 
 def main():
+    # un PNG pasado por un limpiador de saltos de línea pierde su firma y el iPhone no muestra el ícono
+    for f in sorted(os.listdir(os.path.join(ROOT, "icons"))):
+        if f.endswith(".png"):
+            with open(os.path.join(ROOT, "icons", f), "rb") as fh:
+                assert fh.read(8) == b"\x89PNG\r\n\x1a\n", f"ícono dañado: icons/{f}"
     path = os.path.join(ROOT, "data", "trails.js")
     with open(path, encoding="utf-8") as f:
         src = f.read()

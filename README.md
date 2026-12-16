@@ -1,6 +1,6 @@
-# Apacheta — Rutas al aire libre en Chile
+# Huella — Rutas al aire libre en Chile
 
-Las apachetas son los montones de piedras que los caminantes andinos levantan para marcar la ruta. (Antes se llamaba RutaStgo.)
+En Chile le decimos huella al sendero que se marca de tanto caminarlo. (Antes se llamaba Apacheta, y antes RutaStgo.)
 
 App web instalable (PWA), gratis y sin suscripción, para salir al aire libre en todo Chile:
 cerros, senderos, running, bici de ruta, MTB y gravel.
@@ -14,7 +14,7 @@ cerros, senderos, running, bici de ruta, MTB y gravel.
 - Navegación GPS con hora estimada de llegada, grabación de recorridos, exportación GPX y mapas sin conexión.
 - Aviso de desvío (vibra, suena y te lo dice en voz alta si te sales de la ruta) y «Avisar a alguien»: tu plan y hora de regreso por WhatsApp.
 - Inicio «Para ti» según tus gustos, «Buen clima este finde», 13 colecciones y rutas «Cerca de aquí» en cada ficha, «Visto hace poco» y «¿Es para mí?» (la compara con las rutas que ya hiciste).
-- Logros con medallas, desafíos por colección, meta del mes y «Tu año en Apacheta».
+- Logros con medallas, desafíos por colección, meta del mes y «Tu año en Huella».
 - Imagen para historias de cada ruta, con foto, perfil y cifras, y lista «Qué llevar».
 - Enlaces para compartir (`/r/<ruta>`, `/parque/<parque>`) que muestran la foto y el nombre en la vista previa de WhatsApp y redes.
 - Cómo llegar con Google Maps, Apple Maps, Waze o en transporte público.

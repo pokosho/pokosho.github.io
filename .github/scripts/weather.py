@@ -1,4 +1,4 @@
-"""Apacheta · descarga el pronóstico de 7 días para todas las rutas y lo deja en data/weather.json.
+"""Huella · descarga el pronóstico de 7 días para todas las rutas y lo deja en data/weather.json.
 
 Lo ejecuta GitHub Actions cada 30 minutos (ver .github/workflows/publicar.yml), así el clima
 se mantiene al día aunque nadie tenga la app abierta. La app usa este archivo si tiene menos
@@ -22,7 +22,7 @@ DAILY = ("weather_code,temperature_2m_max,temperature_2m_min,apparent_temperatur
 CURRENT = "temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code"
 BUDGET = 9000      # consultas diarias que se permite el robot (Open-Meteo gratis: 10.000/día)
 FULL_EVERY_H = 3   # cada cuántas horas se baja el pronóstico de 7 días
-UA = {"User-Agent": "Apacheta-weather/1.0 (+https://github.com)"}
+UA = {"User-Agent": "Huella-weather/1.0 (+https://github.com)"}
 
 
 def get_json(url, timeout=40):

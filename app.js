@@ -1,4 +1,4 @@
-/* Apacheta — app de cerros y senderos de Chile. Sin backend: todo queda en este dispositivo. */
+/* Huella — app de cerros y senderos de Chile. Sin backend: todo queda en este dispositivo. */
 (() => {
 'use strict';
 
@@ -50,7 +50,7 @@ const TAGS = { vistas: 'Vistas', atardecer: 'Atardecer', gratis: 'Gratis', bosqu
 const REGIONS = ['Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana', "O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos', 'Aysén', 'Magallanes'];
 const REGS = REGIONS.filter(r => T.some(t => t.region === r));
 const CERROS = T.filter(t => t.kind === 'cerro');
-// Parques: cada uno agrupa las rutas de Apacheta que están dentro de él
+// Parques: cada uno agrupa las rutas de Huella que están dentro de él
 const PK = (window.PARKS_DATA ? window.PARKS_DATA.parks : []).map(p => Object.assign(p, { photos: p.photos || [], rts: p.routes.map(id => byId[id]).filter(Boolean) }));
 const pkById = Object.fromEntries(PK.map(p => [p.id, p]));
 const PARK_OF = {};
@@ -621,7 +621,7 @@ function installHint() {
   const and = !ios && deferredInstall && S.seen.length >= 2;
   if (!(ios || and) || S.hideHint) return '';
   return `<div class="box small" style="margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">${ic('info')}<div style="flex:1">${ios ? '<b>Instálala en tu iPhone:</b> toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.'
-    : `<b>Instala Apacheta:</b> se abre como app, sin barra del navegador y con tus mapas guardados para usar sin señal.<br><button class="btn primary" data-act="install" style="margin-top:8px;height:40px">${ic('download')}Instalar</button>`}</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
+    : `<b>Instala Huella:</b> se abre como app, sin barra del navegador y con tus mapas guardados para usar sin señal.<br><button class="btn primary" data-act="install" style="margin-top:8px;height:40px">${ic('download')}Instalar</button>`}</div><button class="fav" style="position:static" data-act="hidehint" aria-label="Ocultar">${ic('x')}</button></div>`;
 }
 // perfil de elevación real como línea blanca sobre una foto (Ruta del día y portada de la ficha)
 const profSvg = pr => {
@@ -763,7 +763,7 @@ function vExplore() {
     `<button class="chip ${F.tags.has('gratis') ? 'on' : ''}" data-tag="gratis">Gratis</button>`
   ].join('');
   panel.innerHTML = `
-  <h1 class="vh">Apacheta: rutas al aire libre en Chile</h1>
+  <h1 class="vh">Huella: rutas al aire libre en Chile</h1>
   ${heroDay()}
   <label class="search">${ic('search')}<input id="q" type="search" placeholder="${pk ? 'Busca un parque o comuna' : 'Busca un cerro, parque o comuna'}" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar"></label>
   ${F.q ? '' : forYouHTML() + recentHTML() + `<div id="wkd">${weekendHTML()}</div>`}
@@ -817,10 +817,10 @@ async function storyImg(t) {
   [[0, .55], [.16, 0], [.42, .08], [.62, .6], [1, .94]].forEach(([o, a]) => gr.addColorStop(o, `rgba(9,22,36,${a})`));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   try { const lg = new Image(); lg.src = 'icons/logo.svg'; await lg.decode(); g.drawImage(lg, 64, 64, 100, 100); } catch (e) { /* sin logo */ }
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Apacheta', 186, 116);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Huella', 186, 116);
   // de abajo hacia arriba: pie, cifras, lugar, nombre, etiquetas y perfil
   g.textBaseline = 'alphabetic';
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 32px ${FONT}`; g.fillText('Apacheta: rutas al aire libre en Chile · pokosho.github.io', 64, 1886);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 32px ${FONT}`; g.fillText('Huella: rutas al aire libre en Chile · pokosho.github.io', 64, 1886);
   if (ph) { g.font = `500 26px ${FONT}`; g.fillText(`Foto: ${ph.a}, ${ph.l}`.slice(0, 80), 64, 1844); } // la licencia de la foto pide el crédito
   [[fKm(t.km), t.type === 'loop' ? 'circuito' : 'ida y vuelta'], [fM(t.gain), 'de subida'], [durOf(t), 'estimado']].forEach(([v, l], k) => {
     const x = 64 + k * 330; g.fillStyle = '#fff'; g.font = `800 66px ${FONT}`; g.fillText(v, x, 1716); g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 34px ${FONT}`; g.fillText(l, x, 1764);
@@ -846,7 +846,7 @@ async function shareImg(title, fname, make, link) {
   <div class="foot">${link ? `<button class="btn" data-act="sharelink">${ic('share')}Enviar enlace</button>` : ''}<button class="btn primary" id="shimg" disabled>${ic('download')}Compartir imagen</button></div>`);
   const blob = await make(), s = $('#sheet');
   if (s.hidden || !$('#shimg', s) || !blob) return;
-  const url = URL.createObjectURL(blob), file = new File([blob], `apacheta-${fname}.png`, { type: 'image/png' });
+  const url = URL.createObjectURL(blob), file = new File([blob], `huella-${fname}.png`, { type: 'image/png' });
   $('.story', s).innerHTML = `<img src="${url}" alt="Imagen para historias: ${esc(title)}">`;
   const b = $('#shimg', s); b.disabled = false;
   b.onclick = async () => {
@@ -854,7 +854,7 @@ async function shareImg(title, fname, make, link) {
     else { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); toast('Imagen descargada'); }
   };
 }
-// «Tu año en Apacheta»: resumen para historias, con lo marcado como hecho este año
+// «Tu año en Huella»: resumen para historias, con lo marcado como hecho este año
 function yearStats(y) {
   let n = 0, km = 0, gain = 0; const per = {}, reg = new Set();
   for (const [id, ds] of Object.entries(S.done)) {
@@ -872,7 +872,7 @@ async function yearImg(y, st) {
   g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(0, H);
   [[0, 1560], [180, 1450], [330, 1520], [520, 1330], [700, 1480], [860, 1400], [1080, 1500], [1080, H]].forEach(([a, b]) => g.lineTo(a, b)); g.fill();
   try { const lg = new Image(); lg.src = 'icons/logo.svg'; await lg.decode(); g.drawImage(lg, 64, 64, 100, 100); } catch (e) { /* sin logo */ }
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Apacheta', 186, 116);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 58px ${FONT}`; g.fillText('Huella', 186, 116);
   g.textBaseline = 'alphabetic'; g.font = `850 210px ${FONT}`; g.fillText(`Mi ${y}`, 64, 440);
   g.font = `700 56px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('al aire libre', 70, 520);
   [[nf(st.n), st.n === 1 ? 'salida' : 'salidas'], [fKm(st.km), 'recorridos'], [fM(st.gain), 'de desnivel'], [nf(st.cumbres), st.cumbres === 1 ? 'cumbre' : 'cumbres'], [nf(st.rutas), st.rutas === 1 ? 'ruta distinta' : 'rutas distintas'], [nf(st.reg), st.reg === 1 ? 'región' : 'regiones']]
@@ -881,7 +881,7 @@ async function yearImg(y, st) {
     g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 40px ${FONT}`; g.fillText(st.topN > 1 ? `Mi ruta favorita (${st.topN} veces)` : 'Una de mis rutas', 64, 1470);
     g.fillStyle = '#fff'; g.font = `850 74px ${FONT}`; g.fillText(st.top.name.length > 24 ? st.top.name.slice(0, 23) + '…' : st.top.name, 64, 1556);
   }
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 32px ${FONT}`; g.fillText('Apacheta: rutas al aire libre en Chile · pokosho.github.io', 64, 1872);
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 32px ${FONT}`; g.fillText('Huella: rutas al aire libre en Chile · pokosho.github.io', 64, 1872);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 // «Avisar a alguien»: tu plan y hora de regreso por WhatsApp, por si no das señales (AllTrails lo cobra)
@@ -1033,7 +1033,7 @@ function vPark() {
   ${sh('star', 'Valoraciones')}
   <a class="box gbox" href="${gmaps}" target="_blank" rel="noopener">${ic('star')}<span><b>Ver valoraciones y fotos de otras personas</b><br><span class="muted small">Se abren en Google Maps, con sus reseñas públicas.</span></span>${ic('ext')}</a>
   ${sh('ext', 'Fuentes')}
-  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de Apacheta.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p></div>`;
+  <p class="src">Información reunida de: ${p.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Textos propios de Huella.${p.photos.length ? ` Fotos de ${phSrc(p.photos)} con licencias libres (autor y licencia en cada foto).` : ''} Los horarios, tarifas y servicios cambian: revisa siempre los canales oficiales del parque.</p></div>`;
 
   const draw = (m, layer) => {
     const b = L.latLngBounds([p.c]);
@@ -1326,7 +1326,7 @@ function vActivity() {
   panel.innerHTML = `<h1>Actividad</h1><p class="lead">Marca como hechas las rutas que completes (o grábalas con Navegar) y ve subiendo de nivel.</p>
   <div class="box goal"><div class="gh"><b>Meta de ${mesN}: ${GOAL} salidas</b><span class="muted small">${streak ? `${streak} ${streak === 1 ? 'mes' : 'meses seguidos'} saliendo` : 'Empieza tu racha'}</span></div>
   <div class="meter"><i style="width:${Math.min(100, nMes / GOAL * 100)}%"></i></div><span class="small ${nMes >= GOAL ? '' : 'muted'}">${nMes >= GOAL ? `¡Cumpliste la meta del mes con ${nMes} salidas!` : `${nMes} de ${GOAL}: una salida por semana y la cumples.`}</span></div>
-  ${(ys => ys.n ? `<button class="box gbox yr" data-act="year">${ic('star')}<span><b>Tu ${ym.slice(0, 4)} en Apacheta</b><br><span class="muted small">${nf(ys.n)} ${ys.n === 1 ? 'salida' : 'salidas'}, ${fKm(ys.km)} y ${fM(ys.gain)} de desnivel. Compártelo en tus historias.</span></span>${ic('next')}</button>` : '')(yearStats(ym.slice(0, 4)))}
+  ${(ys => ys.n ? `<button class="box gbox yr" data-act="year">${ic('star')}<span><b>Tu ${ym.slice(0, 4)} en Huella</b><br><span class="muted small">${nf(ys.n)} ${ys.n === 1 ? 'salida' : 'salidas'}, ${fKm(ys.km)} y ${fM(ys.gain)} de desnivel. Compártelo en tus historias.</span></span>${ic('next')}</button>` : '')(yearStats(ym.slice(0, 4)))}
   <div class="kpis"><div><b>${Object.values(S.done).reduce((a, x) => a + x.length, 0)}</b><small>Salidas completadas</small></div><div><b>${nf(km, 1)}</b><small>Km recorridos</small></div><div><b>${nf(gain)}</b><small>Metros de desnivel</small></div><div><b>${S.acts.length}</b><small>Recorridos grabados</small></div></div>
   <div class="secth"><h2>Logros</h2><span class="muted small">${got} de ${BADGES.length * 3} medallas</span></div>
   <div class="bdgs">${BADGES.map((b, k) => badgeHTML(b, V[k])).join('')}</div>
@@ -1349,9 +1349,9 @@ function vActivity() {
   if (isDesk()) drawOverview(done.length ? done : T, false);
 }
 function vAbout() {
-  panel.innerHTML = `<h1>Acerca de Apacheta</h1>
-  <p class="lead">Las apachetas son los montones de piedras que los caminantes andinos levantan para marcar la ruta. Esta app hace lo mismo: te marca el camino. Antes se llamaba Ruta&shy;Stgo.</p>
-  <button class="btn primary" data-act="shareapp" style="margin:4px 0 8px">${ic('share')}Recomendar Apacheta</button>
+  panel.innerHTML = `<h1>Acerca de Huella</h1>
+  <p class="lead">En Chile le decimos huella al sendero que se marca de tanto caminarlo. Esta app te lleva por las de todo el país. Antes se llamaba Apa&shy;cheta.</p>
+  <button class="btn primary" data-act="shareapp" style="margin:4px 0 8px">${ic('share')}Recomendar Huella</button>
   <p>App gratuita y sin suscripción para salir al aire libre en todo Chile, de Arica a Puerto Williams: cerros, senderos, miradores, parques, running, bici y MTB, con mapa topográfico, perfil de elevación, dificultad, tiempo estimado, alertas de clima a 7 días, eventos deportivos, navegación con GPS, mapas offline y exportación GPX.</p>
   <h2>Gratis de verdad</h2>
   <p class="small">Lo que otras apps de rutas cobran por suscripción, aquí es gratis y sin cuenta:</p>
@@ -1371,16 +1371,16 @@ function vAbout() {
   <h2>De dónde vienen los datos</h2>
   <div class="box small"><ul class="bul">
     <li>Trazados calculados sobre la red de senderos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) con <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>; elevación SRTM.</li>
-    <li>Distancias, desniveles y accesos contrastados con <a href="https://www.wikiexplora.com" target="_blank" rel="noopener">Wikiexplora</a> (CC BY-SA) y prensa local. Textos propios de Apacheta.</li>
+    <li>Distancias, desniveles y accesos contrastados con <a href="https://www.wikiexplora.com" target="_blank" rel="noopener">Wikiexplora</a> (CC BY-SA) y prensa local. Textos propios de Huella.</li>
     <li>Mapas: <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>, OpenStreetMap y Esri World Imagery.</li>
-    <li>Clima y calidad del aire: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (pronóstico de 7 días, se actualiza solo). Las alertas de Apacheta combinan lluvia, nieve, tormentas, viento, calor, frío y PM2,5; son orientativas.</li>
+    <li>Clima y calidad del aire: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (pronóstico de 7 días, se actualiza solo). Las alertas de Huella combinan lluvia, nieve, tormentas, viento, calor, frío y PM2,5; son orientativas.</li>
     <li>Fotos: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> y <a href="https://www.flickr.com" target="_blank" rel="noopener">Flickr</a> (vía <a href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>), con licencias libres; el autor y la licencia aparecen bajo cada foto.</li>
     <li>Eventos: sitios de los organizadores y calendarios públicos de corridas; cada evento enlaza a su fuente.</li>
     <li>Las valoraciones de otras personas se consultan en Google Maps (enlace en cada ruta). Tus propias reseñas quedan solo en tu dispositivo.</li>
     <li>No contiene datos, fotos ni reseñas copiados de AllTrails ni de otras apps comerciales.</li>
   </ul></div>
   <h2>Privacidad</h2>
-  <p class="small">Apacheta no tiene cuentas ni servidores propios: tus guardados, reseñas y recorridos quedan en tu dispositivo. Tu ubicación se usa solo en el dispositivo para navegar. <a href="privacidad.html">Política de privacidad</a>.</p>
+  <p class="small">Huella no tiene cuentas ni servidores propios: tus guardados, reseñas y recorridos quedan en tu dispositivo. Tu ubicación se usa solo en el dispositivo para navegar. <a href="privacidad.html">Política de privacidad</a>.</p>
   <h2>Importante</h2>
   <p class="small">Las rutas son una guía y pueden diferir del terreno. Tarifas y horarios son referenciales. Revisa el clima, avisa tu itinerario, lleva agua, abrigo, linterna y batería extra. En alta montaña, la altura y el clima pueden ser peligrosos.</p>
   <p class="src">Versión de datos ${esc(window.RUTAS_DATA ? window.RUTAS_DATA.version : '')} · ${T.length} rutas · ${PK.length} parques · eventos al ${esc(fDate(EV.updated || today()))}.</p>`;
@@ -1465,8 +1465,8 @@ function icsFor(e) {
   const d = e.date.replace(/-/g, ''), t = (e.time || '').match(/^(\d{2}):(\d{2})/);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const start = t ? `DTSTART:${d}T${t[1]}${t[2]}00\r\nDURATION:PT3H` : `DTSTART;VALUE=DATE:${d}`;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Apacheta//Eventos//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:${e.id}-${d}@apacheta`, `DTSTAMP:${stamp}`, start, `SUMMARY:${p(e.name)}`, `LOCATION:${p(e.place + ', ' + e.comuna)}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Huella//Eventos//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${e.id}-${d}@huella`, `DTSTAMP:${stamp}`, start, `SUMMARY:${p(e.name)}`, `LOCATION:${p(e.place + ', ' + e.comuna)}`,
     `DESCRIPTION:${p([e.desc, (e.dist || []).join(' · '), e.price, e.url || e.src].filter(Boolean).join('\n'))}`, e.url ? `URL:${e.url}` : '',
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
 }
@@ -1560,7 +1560,7 @@ function reviewSheet(id) {
 const xesc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function gpx(name, pts, wpts = [], desc = '') {
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Apacheta" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Huella" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>${xesc(name)}</name>${desc ? `<desc>${xesc(desc)}</desc>` : ''}</metadata>
 ${wpts.map(w => `<wpt lat="${w[0]}" lon="${w[1]}"><name>${xesc(w[2])}</name></wpt>`).join('\n')}
 <trk><name>${xesc(name)}</name><trkseg>
@@ -1575,7 +1575,7 @@ function download(name, text, type) {
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function trailGpx(t) {
   const end = t.pts[t.pts.length - 1];
-  download(`apacheta-${slug(t.name)}.gpx`, gpx(t.name + (t.sub ? ' – ' + t.sub : ''), t.pts, [[t.start[0], t.start[1], 'Inicio'], [end[0], end[1], t.kind === 'cerro' ? 'Cumbre' : 'Destino']],
+  download(`huella-${slug(t.name)}.gpx`, gpx(t.name + (t.sub ? ' – ' + t.sub : ''), t.pts, [[t.start[0], t.start[1], 'Inicio'], [end[0], end[1], t.kind === 'cerro' ? 'Cumbre' : 'Destino']],
     t.type === 'out' ? 'Tramo de ida; el regreso es por la misma ruta.' : 'Circuito.'), 'application/gpx+xml');
 }
 const lon2x = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z);
@@ -1596,14 +1596,14 @@ async function offline(t) {
   if (el) el.textContent = 'Offline listo';
   toast(`Mapa guardado (${total} teselas). Funciona sin señal.`);
 }
-function exportBackup() { download(`apacheta-respaldo-${today()}.json`, JSON.stringify(Object.assign({ app: 'Apacheta', v: 1 }, S)), 'application/json'); }
+function exportBackup() { download(`huella-respaldo-${today()}.json`, JSON.stringify(Object.assign({ app: 'Huella', v: 1 }, S)), 'application/json'); }
 function importBackup(file) {
   if (!file) return;
   const fr = new FileReader();
   fr.onload = () => {
     try {
       const js = JSON.parse(fr.result);
-      if (js.app !== 'Apacheta' && js.app !== 'Rut' + 'aStgo') throw new Error('x');
+      if (!['Huella', 'Apa' + 'cheta', 'Rut' + 'aStgo'].includes(js.app)) throw new Error('x');
       for (const k of Object.keys(js.fav || {})) S.fav[k] = true;
       for (const [k, v] of Object.entries(js.done || {})) S.done[k] = [...new Set([...(S.done[k] || []), ...v])];
       for (const [k, v] of Object.entries(js.reviews || {})) { const have = new Set((S.reviews[k] || []).map(x => x.at)); S.reviews[k] = [...(S.reviews[k] || []), ...v.filter(x => !have.has(x.at))]; }
@@ -1661,7 +1661,7 @@ document.addEventListener('click', async e => {
     case 'share': shareSheet(t); break;
     case 'plan': planSheet(t); break;
     case 'theme': S.theme = b.dataset.k; save(); if (window.setTheme) window.setTheme(S.theme); route(); break;
-    case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Apacheta`, 'mi-' + y, () => yearImg(y, yearStats(y)), ''); break; }
+    case 'year': { const y = today().slice(0, 4); shareImg(`Mi ${y} en Huella`, 'mi-' + y, () => yearImg(y, yearStats(y)), ''); break; }
     case 'sharelink': {
       const url = shareUrl('r', t.id);
       if (navigator.share) { try { await navigator.share({ title: t.name, text: `${t.name}: ${fKm(t.km)}, +${fM(t.gain)}`, url }); } catch (er) { /* cancelado */ } }
@@ -1669,8 +1669,8 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'shareapp': {
-      const url = location.origin + location.pathname, text = 'Apacheta: rutas al aire libre en todo Chile, gratis y sin cuenta. Mapas sin señal, GPX, clima y navegación.';
-      if (navigator.share) { try { await navigator.share({ title: 'Apacheta', text, url }); } catch (er) { /* cancelado */ } }
+      const url = location.origin + location.pathname, text = 'Huella: rutas al aire libre en todo Chile, gratis y sin cuenta. Mapas sin señal, GPX, clima y navegación.';
+      if (navigator.share) { try { await navigator.share({ title: 'Huella', text, url }); } catch (er) { /* cancelado */ } }
       else { try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Enlace copiado'); } catch (er) { toast(url); } }
       break;
     }
@@ -1689,7 +1689,7 @@ document.addEventListener('click', async e => {
       else { stopNavUI(); location.hash = '#/ruta/' + cur.id; }
       break;
     case 'navstop2': closeSheet(); navFinish(); break;
-    case 'actgpx': { const a = S.acts.find(x => x.id === b.dataset.a); if (a) { const tr = byId[a.trail]; download(`apacheta-${slug(tr ? tr.name : 'recorrido')}-${new Date(a.start).toISOString().slice(0, 10)}.gpx`, gpx((tr ? tr.name : 'Recorrido') + ' (grabado)', a.pts), 'application/gpx+xml'); } break; }
+    case 'actgpx': { const a = S.acts.find(x => x.id === b.dataset.a); if (a) { const tr = byId[a.trail]; download(`huella-${slug(tr ? tr.name : 'recorrido')}-${new Date(a.start).toISOString().slice(0, 10)}.gpx`, gpx((tr ? tr.name : 'Recorrido') + ' (grabado)', a.pts), 'application/gpx+xml'); } break; }
     case 'actdel': sheet(`<h2>¿Borrar este recorrido?</h2><p class="muted">No se puede deshacer.</p><div class="foot"><button class="btn" data-act="close">Cancelar</button><button class="btn danger" data-act="actdel2" data-a="${b.dataset.a}">Borrar</button></div>`); break;
     case 'actdel2': S.acts = S.acts.filter(x => x.id !== b.dataset.a); save(); closeSheet(); route(); break;
     case 'export': exportBackup(); break;
@@ -1763,7 +1763,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!ctl) { ctl = navigator.serviceWorker.controller; return; } // primera instalación: nada que recargar
-    if (safe()) doReload(); else { pending = true; toast('Hay una versión nueva de Apacheta: se aplicará al terminar'); }
+    if (safe()) doReload(); else { pending = true; toast('Hay una versión nueva de Huella: se aplicará al terminar'); }
   });
   addEventListener('hashchange', () => { if (pending && safe()) doReload(); });
 }

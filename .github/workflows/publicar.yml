@@ -1,6 +1,6 @@
-# Apacheta · publica la app en GitHub Pages y renueva el clima (cada 30-60 min, según la cuota de Open-Meteo).
+# Huella · publica la app en GitHub Pages y renueva el clima (cada 30-60 min, según la cuota de Open-Meteo).
 # Corre en los servidores de GitHub: no necesita tu computador encendido.
-name: Publicar Apacheta y actualizar el clima
+name: Publicar Huella y actualizar el clima
 
 on:
   push:

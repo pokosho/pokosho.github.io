@@ -1,4 +1,4 @@
-"""Apacheta · una página liviana por ruta (r/<id>.html) y por parque (parque/<id>.html).
+"""Huella · una página liviana por ruta (r/<id>.html) y por parque (parque/<id>.html).
 
 WhatsApp, Telegram y las redes no ejecutan la app al armar la vista previa de un enlace: leen las
 etiquetas <meta> de la página. Con esto, un enlace compartido muestra la foto y el nombre de la
@@ -34,7 +34,7 @@ def cut(s, n=170):
 
 def page(base, path, target, title, desc, photos):
     ph = photos[0] if photos else None
-    img = ph["u"] if ph else base + "/icons/og.png"
+    img = ph["u"] if ph else base + "/icons/og.jpg"
     if ph:  # las fotos son CC: el crédito va en la vista previa
         desc += f" Foto: {ph.get('a', 'Wikimedia Commons')}, {ph.get('l', 'CC')}."
     e = lambda s: html.escape(s, quote=True)  # noqa: E731
@@ -42,18 +42,18 @@ def page(base, path, target, title, desc, photos):
     return f"""<!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)} · Apacheta</title>
+<title>{e(title)} · Huella</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(url)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Apacheta">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Huella">
 <meta property="og:locale" content="es_CL"><meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{e(img)}"><meta property="og:image:alt" content="{e(title)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#e64980"><link rel="icon" href="../icons/logo.svg">
+<meta name="theme-color" content="#c81d58"><link rel="icon" href="../icons/logo.svg">
 <script>location.replace({json.dumps('../' + target)})</script>
 </head><body style="font:16px system-ui;padding:24px">
-<p><a href="{e('../' + target)}">Abrir {e(title)} en Apacheta</a></p>
+<p><a href="{e('../' + target)}">Abrir {e(title)} en Huella</a></p>
 </body></html>
 """
 

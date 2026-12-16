@@ -1,4 +1,4 @@
-/* Apacheta service worker: app sin conexión + caché de mapas */
+/* Huella service worker: app sin conexión + caché de mapas */
 const APP = 'rs-app-v6';
 const TILES = 'rs-tiles-v1';
 const IMG = 'rs-img-v1';
