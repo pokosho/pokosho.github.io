@@ -113,6 +113,7 @@ const IC = {
   pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   people: '<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M2 20c.8-3.6 3.2-6 6-6s5.2 2.4 6 6M14 20c.4-2.6 1.6-4.6 3-4.6s3 1.6 3.5 4.6"/>',
   shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   tree: '<path d="M12 22v-5"/><path d="M12 2 6 10h3l-4 6h14l-4-6h3z"/>'
 };
@@ -635,6 +636,7 @@ function cover(photos, name, top, prof) {
   const ph = photos[0];
   return `<div class="dcover">${ph ? `<img src="${esc(ph.u)}" alt="${esc(name)}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${prof ? profSvg(prof) : ''}
   <button class="dback" data-act="back" aria-label="Volver">${ic('back')}</button>
+  ${ph ? `<button class="dpics" data-act="photos" data-i="0" aria-label="Ver ${photos.length > 1 ? `las ${photos.length} fotos` : 'la foto'} en grande">${ic('photo')}${photos.length}</button>` : ''}
   <div class="hb">${top}</div></div>
   ${ph ? `<p class="dcred"><a href="${esc(ph.p)}" target="_blank" rel="noopener">Foto: ${esc(ph.a)}, ${esc(ph.l)}</a></p>` : ''}`;
 }
@@ -793,7 +795,7 @@ function vMapa() {
 }
 
 const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
-const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 2}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
+const galHTML = (photos, name) => photos.length ? `<div class="gal" aria-label="Fotos">${photos.map((p, i) => `<figure><button class="gimg" data-act="photos" data-i="${i + 1}" aria-label="Ver foto ${i + 2} en grande"><img src="${esc(p.u)}" alt="${esc(name)}, foto ${i + 2}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></button><figcaption><a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)} · ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>` : '';
 const goBtns = (c, bus) => `<div class="gobtns">
     ${bus ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}&travelmode=transit">${ic('bus')}En transporte público</a>` : ''}
     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}">${ic('sign')}Google Maps</a>
@@ -1483,6 +1485,19 @@ function sheet(html, onMount) {
   if (opening || was) ((key && $(key, s)) || $('.in', s)).focus({ preventScroll: true });
   if (onMount) onMount(s);
 }
+// visor de fotos a pantalla completa: foto entera (sin recorte), deslizar para pasar, crédito de cada una; «atrás» en Android lo cierra
+function openPhotos(photos, name, i) {
+  const d = document.createElement('dialog'); d.id = 'pv'; d.setAttribute('aria-label', `Fotos de ${name}`);
+  const go = k => `<button class="pvn pv${k < 0 ? 'p' : 'n'}" aria-label="Foto ${k < 0 ? 'anterior' : 'siguiente'}" onclick="this.parentNode.querySelector('.pvs').scrollBy({left:${k}*innerWidth,behavior:'smooth'})">${ic(k < 0 ? 'back' : 'next')}</button>`;
+  d.innerHTML = `<div class="pvs" tabindex="0" autofocus>${photos.map((p, k) => `<figure><img src="${esc(p.u)}" alt="${esc(name)}, foto ${k + 1}" decoding="async" referrerpolicy="no-referrer"><figcaption>${photos.length > 1 ? `${k + 1} de ${photos.length} · ` : ''}<a href="${esc(p.p)}" target="_blank" rel="noopener">Foto: ${esc(p.a)}, ${esc(p.l)}</a></figcaption></figure>`).join('')}</div>
+  <button class="pvx" aria-label="Cerrar fotos">${ic('x')}</button>${photos.length > 1 ? go(-1) + go(1) : ''}`;
+  fillIcons(d); document.body.append(d); d.showModal();
+  const st = $('.pvs', d); st.scrollLeft = i * st.clientWidth;
+  history.pushState({ pv: 1 }, '');
+  const shut = () => { if (!d.isConnected) return; d.remove(); if (history.state && history.state.pv) history.back(); };
+  $('.pvx', d).onclick = shut; d.addEventListener('cancel', e => { e.preventDefault(); shut(); }); d.addEventListener('close', shut);
+}
+addEventListener('popstate', () => { const d = $('#pv'); if (d) d.remove(); }); // quitarlo abierto no dispara «close», así no retrocede dos veces
 function closeSheet() {
   const s = $('#sheet'); s.hidden = true; s.innerHTML = '';
   if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
@@ -1636,6 +1651,7 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); if (view === 'explorar' || view === 'mapa') route(); break;
     case 'near': if (F.sort === 'near') { F.sort = 'rec'; route(); } else { const p = await locate(false); if (p) { F.sort = 'near'; route(); } } break;
     case 'back': if (navCount > 1) history.back(); else location.hash = '#/'; break;
+    case 'photos': { const o = view === 'parque' ? curPk : cur; openPhotos(o.photos, o.name, +b.dataset.i); break; }
     case 'gpx': trailGpx(t); break;
     case 'offline': offline(t); break;
     case 'review': reviewSheet(t.id); break;
